@@ -1,6 +1,6 @@
 # 《影子请假了》WebAR 原型
 
-一个用 MindAR 图像识别触发的手机网页 AR 微剧。体验中的影子角色、场景几何体、文字、交互与背景视觉均为本项目原创；图像追踪的初版使用 MindAR 官方公开示例图卡及其配套 `.mind` 目标文件，便于先运行预览。
+一个用 MindAR 图像识别触发的手机网页 AR 微剧。故事、场景几何体、文字、交互与背景视觉为原创；最终识别图以学生提供的猫咪剪影为主体，经去底、转正和调色后嵌入原创图卡，并由 MindAR 编译器生成配套 `targets.mind`。
 
 ## 体验步骤
 
@@ -20,13 +20,15 @@
 python -m http.server 8000
 ```
 
-目前需要网络访问 MindAR/A-Frame CDN 和其示例目标文件。离线部署需要把这些库与目标文件一起本地化。
+网页需要联网加载 MindAR 与 A-Frame CDN；图像目标文件 `targets.mind` 随项目发布。
 
 ## 文件
 
 - `index.html`：手机页面与 AR 场景。
 - `styles.css`：视觉样式。
 - `app.js`：图像识别启动、剧情状态、点击与拖动互动。
-- `assets/target-card.svg`：本项目原创的故事概念图，当前预览版的识别目标使用 MindAR 官方示例图。
+- `target-card.svg`：最终识别图卡，另一台设备显示它供手机扫描。
+- `targets.mind`：由最终图卡编译出的 MindAR 图像追踪数据。
+- `target-card.svg`：最终识别图卡；其中嵌入了从学生提供的猫咪影子图中提取、转正并加边的剪影。
 
 MindAR 文档：<https://hiukim.github.io/mind-ar-js-doc/>。MindAR 开源代码与示例资源：<https://github.com/hiukim/mind-ar-js>。

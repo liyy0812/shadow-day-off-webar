@@ -20,14 +20,14 @@
       <p class="intro-copy">有一天，你的影子没有按时回来。<br />它留下一张请假条，等你读懂它的理由。</p>
       <button id="startButton" class="primary-button">打开相机，寻找影子</button>
       <p class="small-note">请在另一台设备打开下面的识别图，再用手机对准它。</p>
-      <a class="target-link" href="https://cdn.jsdelivr.net/gh/hiukim/mind-ar-js@1.2.5/examples/image-tracking/assets/card-example/card.png" target="_blank" rel="noreferrer">打开识别图 ↗</a>
-      <img class="target-preview" src="https://cdn.jsdelivr.net/gh/hiukim/mind-ar-js@1.2.5/examples/image-tracking/assets/card-example/card.png" alt="请在另一台设备上显示此图作为识别图" />
+      <a class="target-link" href="target-card.svg" target="_blank" rel="noreferrer">打开识别图 ↗</a>
+      <img class="target-preview" src="target-card.svg" alt="请在另一台设备上显示此图作为识别图" />
     </section>
 
     <section id="arScreen" class="screen ar-screen hidden">
       <a-scene
         id="arScene"
-        mindar-image="imageTargetSrc: https://cdn.jsdelivr.net/gh/hiukim/mind-ar-js@1.2.5/examples/image-tracking/assets/card-example/card.mind; autoStart: false; uiLoading: no; uiScanning: no; uiError: no; maxTrack: 1"
+        mindar-image="imageTargetSrc: targets.mind; autoStart: false; uiLoading: no; uiScanning: no; uiError: no; maxTrack: 1"
         color-space="sRGB"
         renderer="colorManagement: true, physicallyCorrectLights: true, alpha: true"
         vr-mode-ui="enabled: false"
@@ -47,6 +47,10 @@
             <a-sphere id="shadowHead" position="0 0.34 0.01" radius="0.2" color="#202741" material="roughness: 0.6"></a-sphere>
             <a-sphere position="-0.07 0.36 0.18" radius="0.018" color="#f7e6bb" material="emissive: #f7d98c; emissiveIntensity: 0.5"></a-sphere>
             <a-sphere position="0.07 0.36 0.18" radius="0.018" color="#f7e6bb" material="emissive: #f7d98c; emissiveIntensity: 0.5"></a-sphere>
+            <a-sphere position="-0.12 0.24 0.17" radius="0.025" color="#e9a99a" opacity="0.85"></a-sphere>
+            <a-sphere position="0.12 0.24 0.17" radius="0.025" color="#e9a99a" opacity="0.85"></a-sphere>
+            <a-torus position="0 0.25 0.16" radius="0.055" radius-tubular="0.008" theta-start="205" theta-length="130" color="#f7e6bb"></a-torus>
+            <a-box position="0 0.02 0.19" width="0.42" height="0.08" depth="0.025" color="#e9b978"></a-box>
             <a-cylinder id="shadowArm" position="0.24 0.02 0" rotation="0 0 -34" radius="0.045" height="0.38" color="#202741"></a-cylinder>
             <a-sphere id="shadowStar" class="interactive" position="0.48 0.1 0.01" radius="0.095" color="#ffd887" material="emissive: #ffca69; emissiveIntensity: 0.85" visible="false"></a-sphere>
             <a-torus position="0 0.34 0" radius="0.28" radius-tubular="0.008" color="#b9d8ff" opacity="0.45" animation="property: rotation; to: 0 360 0; dur: 10000; easing: linear; loop: true"></a-torus>
