@@ -134,6 +134,10 @@
     try {
       const tracker = scene.systems['mindar-image-system'];
       targetRoot.addEventListener('targetFound', revealStory, { once: true });
+      // Refresh the renderer after the AR screen becomes visible.
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      scene.resize?.();
+      window.dispatchEvent(new Event('resize'));
       await tracker.start();
     } catch (error) {
       $('arScreen').classList.add('hidden'); $('intro').classList.remove('hidden');
