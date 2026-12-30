@@ -37,14 +37,18 @@
         <a-assets>
           <a-mixin id="soft-glow" material="shader: standard; emissive: #89c9ff; emissiveIntensity: 0.7"></a-mixin>
           <img id="catShadow" src="shadow-silhouette.png" crossorigin="anonymous" />
+          <img id="shadowOutlineTexture" src="shadow-outline.png" crossorigin="anonymous" />
+          <img id="lightStarTexture" src="light-star.svg" crossorigin="anonymous" />
         </a-assets>
         <a-camera position="0 0 0" look-controls="enabled: false">
           <a-cursor rayOrigin="mouse" fuse="false" color="#f5db9a" radius="0.012"></a-cursor>
         </a-camera>
         <a-entity id="targetRoot" mindar-image-target="targetIndex: 0">
           <a-entity id="shadowCharacter" position="0 0.02 0.01" scale="1 1 1">
+            <a-image id="shadowOutline" src="#shadowOutlineTexture" position="0 0.02 0.07" width="0.63" height="0.76" visible="false" material="shader: flat; transparent: true; side: double; depthWrite: false; opacity: 0.9"></a-image>
             <a-image id="shadowSprite" src="#catShadow" position="0 0.02 0.08" width="0.58" height="0.7" material="shader: flat; transparent: true; alphaTest: 0.05; side: double; depthWrite: false"></a-image>
-            <a-sphere id="shadowStar" class="interactive" position="0.11 0.02 0.04" radius="0.045" color="#fff0b8" material="shader: flat; emissive: #ffca69; emissiveIntensity: 1.1" visible="false"></a-sphere>
+            <a-ring id="lightPulse" position="0 -0.08 0.11" radius-inner="0.18" radius-outer="0.205" color="#ffe19a" visible="false" material="shader: flat; transparent: true; opacity: 0.95; side: double"></a-ring>
+            <a-image id="shadowStar" class="interactive" src="#lightStarTexture" position="0 -0.08 0.13" width="0.19" height="0.19" visible="false" material="shader: flat; transparent: true; side: double; depthWrite: false"></a-image>
             <a-entity position="0 -0.33 0.025" text="value: 影子; align: center; width: 1.1; color: #fff0c8; opacity: 0.96"></a-entity>
           </a-entity>
           <a-entity id="propSeed" class="ar-prop" position="-0.46 -0.15 0.12" visible="false" animation="property: rotation; to: 0 360 0; dur: 5000; easing: linear; loop: true">
