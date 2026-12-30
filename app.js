@@ -96,7 +96,7 @@
       state.hasStar = true;
       dragArea.classList.add('received');
       $('shadowStar').setAttribute('visible', 'true');
-      $('shadowArm').setAttribute('animation', 'property: rotation; to: 0 0 -72; dur: 450; easing: easeOutBack');
+      $('shadowSprite').setAttribute('animation__shine', 'property: scale; to: 1.12 1.12 1; dur: 420; dir: alternate; loop: 2; easing: easeOutQuad');
       dragStar.textContent = '✓';
       dragStar.style.pointerEvents = 'none';
       $('storyText').textContent = '影子接住了光。它第一次看见自己的轮廓，也第一次没有躲开。';

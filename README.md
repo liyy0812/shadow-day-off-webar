@@ -30,5 +30,6 @@ python -m http.server 8000
 - `target-card.svg`：最终识别图卡，另一台设备显示它供手机扫描。
 - `targets.mind`：由最终图卡编译出的 MindAR 图像追踪数据。
 - `target-card.svg`：最终识别图卡；其中嵌入了从学生提供的猫咪影子图中提取、转正并加边的剪影。
+- `shadow-silhouette.png`：AR 中显示的猫咪影子透明图片层，扫描后由 A-Frame 贴在识别图上。
 
 MindAR 文档：<https://hiukim.github.io/mind-ar-js-doc/>。MindAR 开源代码与示例资源：<https://github.com/hiukim/mind-ar-js>。
