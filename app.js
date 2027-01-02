@@ -13,15 +13,6 @@
   let cameraState = 'closed';
   let hasScanned = false;
   let tracking = false;
-  const sounds = {
-    scan: { duration: 0.42, pitch: [480, 1900, 1150], volume: 0.18, attack: 0.06 },
-    seed: { duration: 0.29, pitch: [180, 770, 420], volume: 0.23, attack: 0.035 },
-    note: { duration: 0.23, pitch: [920, 3400, 1900], volume: 0.24, attack: 0.025 },
-    moon: { duration: 0.39, pitch: [1400, 4300, 2200], volume: 0.15, attack: 0.05 },
-    light: { duration: 0.68, pitch: [620, 2700, 980], volume: 0.38, attack: 0.1 },
-    return: { duration: 0.48, pitch: [790, 1500, 310], volume: 0.21, attack: 0.07 },
-    independent: { duration: 0.62, pitch: [480, 2300, 3300], volume: 0.22, attack: 0.11 },
-  };
 
   function enableSound() {
     const AudioEngine = window.AudioContext || window.webkitAudioContext;
@@ -39,24 +30,77 @@
     }
   }
 
-  function playSound(name) {
-    if (!noiseBuffer || soundContext.state !== 'running') return;
-    const { duration, pitch, volume, attack } = sounds[name];
-    const time = soundContext.currentTime;
+  function rustle(time, duration, low, high, volume, attack = 0.02) {
     const source = soundContext.createBufferSource();
     const filter = soundContext.createBiquadFilter();
     const envelope = soundContext.createGain();
     source.buffer = noiseBuffer;
     filter.type = 'bandpass';
-    filter.frequency.setValueAtTime(pitch[0], time);
-    filter.frequency.exponentialRampToValueAtTime(pitch[1], time + duration * 0.34);
-    filter.frequency.exponentialRampToValueAtTime(pitch[2], time + duration);
+    filter.Q.value = 0.7;
+    filter.frequency.setValueAtTime(low, time);
+    filter.frequency.exponentialRampToValueAtTime(high, time + duration);
     envelope.gain.setValueAtTime(0, time);
     envelope.gain.linearRampToValueAtTime(volume, time + attack);
     envelope.gain.exponentialRampToValueAtTime(0.001, time + duration);
     source.connect(filter).connect(envelope).connect(soundContext.destination);
     source.start(time);
     source.stop(time + duration);
+  }
+
+  function resonance(time, duration, frequency, endFrequency, volume) {
+    const tone = soundContext.createOscillator();
+    const envelope = soundContext.createGain();
+    tone.frequency.setValueAtTime(frequency, time);
+    tone.frequency.exponentialRampToValueAtTime(endFrequency, time + duration);
+    envelope.gain.setValueAtTime(0.0001, time);
+    envelope.gain.exponentialRampToValueAtTime(volume, time + 0.012);
+    envelope.gain.exponentialRampToValueAtTime(0.0001, time + duration);
+    tone.connect(envelope).connect(soundContext.destination);
+    tone.start(time);
+    tone.stop(time + duration);
+  }
+
+  function glass(time, volume) {
+    // Inharmonic partials sound like one glass tap rather than a chord.
+    resonance(time, 0.48, 1180, 1176, volume);
+    resonance(time, 0.28, 2702, 2698, volume * 0.38);
+    resonance(time, 0.15, 3870, 3866, volume * 0.16);
+  }
+
+  const sounds = {
+    scan(time) {
+      resonance(time, 0.25, 360, 790, 0.14);
+      resonance(time + 0.07, 0.22, 720, 1250, 0.045);
+    },
+    seed(time) {
+      resonance(time, 0.17, 210, 88, 0.19);
+      rustle(time + 0.05, 0.22, 2200, 640, 0.28);
+    },
+    note(time) {
+      rustle(time, 0.10, 2100, 4200, 0.42);
+      rustle(time + 0.075, 0.13, 3600, 1350, 0.40);
+      rustle(time + 0.17, 0.09, 1900, 880, 0.22);
+    },
+    moon(time) {
+      glass(time, 0.16);
+    },
+    light(time) {
+      rustle(time, 0.65, 400, 2800, 0.44, 0.19);
+      glass(time + 0.22, 0.18);
+    },
+    return(time) {
+      resonance(time, 0.17, 143, 56, 0.15);
+      resonance(time + 0.18, 0.25, 125, 48, 0.12);
+    },
+    independent(time) {
+      rustle(time, 0.66, 1400, 410, 0.31, 0.17);
+      resonance(time + 0.29, 0.58, 1670, 1450, 0.08);
+    },
+  };
+
+  function playSound(name) {
+    if (!noiseBuffer || soundContext.state !== 'running') return;
+    sounds[name](soundContext.currentTime);
   }
 
   pulse.addEventListener('animationcomplete__fade', () => pulse.setAttribute('visible', false));
@@ -135,6 +179,7 @@
       const key = button.dataset.reason;
       if (!tracking || state.found.has(key)) return;
       state.found.add(key);
+      $('chapterLabel').textContent = '第二幕 · 找到三个理由';
       playSound(key);
       button.classList.add('done');
       button.setAttribute('aria-pressed', 'true');
@@ -177,6 +222,7 @@
     dragStar.style.transform = '';
     if (overlap && !state.hasStar) {
       state.hasStar = true;
+      $('chapterLabel').textContent = '第二幕 · 找到三个理由';
       dragArea.classList.add('received');
       playSound('light');
       $('shadowStar').setAttribute('visible', true);
