@@ -14,13 +14,16 @@
   const footprints = $('footprints');
   const farewellNote = $('farewellNote');
   const hiddenClue = $('hiddenClue');
+  const stars = [$('starOne'), $('starTwo')];
+  const litStars = new Set();
+  let activeClue = null;
   const openingLine = $('storyText').textContent;
   let soundContext;
   let noiseBuffer;
   let cameraState = 'closed';
   let hasScanned = false;
   let tracking = false;
-  let clockTimer = 0;
+  let hallwayTimer = 0;
 
   function enableSound() {
     const AudioEngine = window.AudioContext || window.webkitAudioContext;
@@ -80,8 +83,15 @@
       resonance(time, 0.25, 360, 790, 0.14);
       resonance(time + 0.07, 0.22, 720, 1250, 0.045);
     },
-    tick(time) {
-      resonance(time, 0.043, 940, 730, 0.036);
+    hallway(time) {
+      rustle(time, 0.17, 350, 190, 0.045, 0.031);
+      resonance(time + 0.08, 0.21, 153, 88, 0.035);
+      rustle(time + 0.38, 0.13, 310, 160, 0.030, 0.022);
+      resonance(time + 0.49, 0.23, 127, 67, 0.021);
+    },
+    leaf(time) {
+      rustle(time, 0.11, 2200, 1150, 0.18);
+      rustle(time + 0.06, 0.14, 1270, 680, 0.13);
     },
     heartbeat(time) {
       resonance(time, 0.20, 112, 63, 0.14);
@@ -132,14 +142,18 @@
     sounds[name](soundContext.currentTime);
   }
 
-  function updateClock() {
-    const shouldTick = tracking && !state.ending && state.found.size < 3;
-    if (shouldTick && !clockTimer) {
-      clockTimer = window.setInterval(() => playSound('tick'), 1250);
-    } else if (!shouldTick && clockTimer) {
-      window.clearInterval(clockTimer);
-      clockTimer = 0;
+  function updateAmbience() {
+    if (!tracking || state.ending || state.found.size === 3) {
+      window.clearTimeout(hallwayTimer);
+      hallwayTimer = 0;
+      return;
     }
+    if (hallwayTimer) return;
+    hallwayTimer = window.setTimeout(() => {
+      hallwayTimer = 0;
+      playSound('hallway');
+      updateAmbience();
+    }, 4200 + Math.random() * 7000);
   }
 
   function say(text, duration = 2200) {
@@ -151,7 +165,7 @@
   }
   function setTracking(found) {
     tracking = found;
-    updateClock();
+    updateAmbience();
     const canChoose = state.found.size === 3;
     trackedContent.setAttribute('visible', found);
     $('scanHint').classList.toggle('hidden', found);
@@ -250,6 +264,12 @@
 
   function getSceneAction(event) {
     if (state.farewell === 'ready' && hitsProp(farewellNote, event)) return openFarewell;
+    if (state.farewell === 'opened' && hitsProp(farewellNote, event)) return flipFarewell;
+    if (activeClue === 'seed' && hitsProp(props.seed, event)) return uncoverSeed;
+    if (activeClue === 'moon') {
+      const star = stars.find((item) => !litStars.has(item) && hitsProp(item, event));
+      if (star) return () => lightStar(star);
+    }
     if (state.trail === 'ready' && hitsProp(footprints, event)) return followFootprints;
     if (state.trail === 'walked' && !state.found.has('note') &&
         Math.cos(shadowTurn.object3D.rotation.y) < -0.35 && hitsProp(hiddenLetter, event)) return openHiddenLetter;
@@ -285,11 +305,25 @@
   function openFarewell() {
     state.farewell = 'opened';
     playSound('note');
+    farewellNote.setAttribute('animation__open', 'property: scale; to: 1.5 1.5 1.5; dur: 310; easing: easeOutQuad');
     farewellNote.setAttribute('rotation', '0 0 0');
     $('chapterLabel').textContent = '尾声 · 影子的便条';
     $('storyText').textContent = state.reply === 'return'
       ? '“我先到的话，就给你留个位置。”'
       : '“等我回来，我想告诉你，操场那边的星星是什么样的。”';
+    $('storyText').append(document.createElement('br'), '再点一下，看看便条背面。');
+  }
+
+  function flipFarewell() {
+    state.farewell = 'flipped';
+    const atWindow = state.reply === 'return';
+    $(atWindow ? 'windowSketch' : 'schoolSketch').setAttribute('visible', true);
+    farewellNote.setAttribute('animation__flip', 'property: rotation; from: 0 0 0; to: 0 180 0; dur: 420; easing: easeInOutQuad');
+    playSound('leaf');
+    $('storyText').textContent = atWindow
+      ? '便条背面画着一盆嫩芽，旁边留了两个位置。'
+      : '便条背面画着操场的看台，上面有一颗歪歪的星。';
+    $('storyText').append(document.createElement('br'), '体验结束');
   }
 
   function updateProgress() {
@@ -302,7 +336,7 @@
     if (!tracking || state.ending) return;
     state.ending = true;
     playSound('heartbeat');
-    updateClock();
+    updateAmbience();
     $('endingPanel').classList.add('hidden');
     $('storyText').textContent = '影子伸出爪子，又停了一下。';
     character.removeAttribute('animation__walk');
@@ -334,31 +368,60 @@
     }, 2000);
   }
 
+  function completeClue(key, text) {
+    activeClue = null;
+    state.found.add(key);
+    const button = document.querySelector(`[data-reason="${key}"]`);
+    button.classList.add('done');
+    button.setAttribute('aria-pressed', 'true');
+    $('storyText').textContent = text;
+    if (state.found.size === 2) {
+      state.trail = 'ready';
+      footprints.setAttribute('visible', true);
+      hiddenClue.querySelector('small').textContent = '先看脚印';
+      $('storyText').append(document.createElement('br'), '点石台旁的脚印，看看那天发生了什么。');
+    }
+    updateProgress();
+  }
+
+  function uncoverSeed() {
+    $('dryLeaf').setAttribute('animation__lift', 'property: position; to: -0.09 0.034 0.024; dur: 480; easing: easeOutQuad');
+    $('seedSprout').setAttribute('visible', true);
+    $('seedSprout').setAttribute('animation__grow', 'property: scale; from: 0.2 0.12 0.2; to: 1 1 1; dur: 710; easing: easeOutQuad');
+    playSound('leaf');
+    completeClue('seed', '“原来已经发芽了。我每天经过窗边，却一次都没来得及仔细看。”');
+  }
+
+  function lightStar(star) {
+    litStars.add(star);
+    star.setAttribute('material', 'color', '#ffe1a0');
+    star.setAttribute('material', 'emissiveIntensity', 0.78);
+    playSound('moon');
+    if (litStars.size < 2) {
+      $('storyText').textContent = '一颗亮了。再点另一颗，看看它们会连到哪里。';
+      return;
+    }
+    $('starRoute').setAttribute('visible', true);
+    completeClue('moon', '“我就想去那边的看台。上次只看了一眼，还不知道从哪边能走过去。”');
+  }
+
   document.querySelectorAll('[data-reason]').forEach((button) => {
     button.addEventListener('click', () => {
       const key = button.dataset.reason;
       if (!tracking || state.found.has(key)) return;
-      state.found.add(key);
+      if (activeClue) {
+        say(activeClue === 'seed' ? '点镜头里的花盆，拨开枯叶。' : '点镜头里的两颗小星星。');
+        return;
+      }
+      activeClue = key;
       $('chapterLabel').textContent = '第二幕 · 读懂请假条';
       playSound(key);
-      button.classList.add('done');
-      button.setAttribute('aria-pressed', 'true');
       props[key].setAttribute('visible', 'true');
-      if (key === 'seed') {
-        $('seedSprout').setAttribute('animation__grow', 'property: scale; from: 0.2 0.12 0.2; to: 1 1 1; dur: 710; easing: easeOutQuad');
-      }
       const lines = {
-        seed: '“我在窗边埋了一粒种子。每天早上，我刚想停下来看看，你就背着书包走了。明天早上，我想自己去看看它。”',
-        moon: '“昨晚我看见操场那边亮着一颗星。我想绕过去看看，可你的脚已经转弯了。那是我第一次想走一条自己的路。”',
+        seed: '“我在窗边埋了一粒种子。能帮我拨开枯叶吗？” 点镜头里的花盆。',
+        moon: '“昨晚操场那边亮着两颗星。你能帮我把它们点亮吗？” 点镜头里的两颗小星星。',
       };
       $('storyText').textContent = lines[key];
-      if (state.found.size === 2) {
-        state.trail = 'ready';
-        footprints.setAttribute('visible', true);
-        hiddenClue.querySelector('small').textContent = '先看脚印';
-        $('storyText').append(document.createElement('br'), '点石台旁的脚印，看看那天发生了什么。');
-      }
-      updateProgress();
     });
   });
   hiddenClue.addEventListener('click', () => {
@@ -451,9 +514,21 @@
     state.found.clear(); state.greeted = false; state.reply = null; state.ending = false;
     state.trail = 'locked';
     state.farewell = 'hidden';
+    activeClue = null;
+    litStars.clear();
+    for (const star of stars) {
+      star.setAttribute('material', 'color', '#9db6dc');
+      star.setAttribute('material', 'emissiveIntensity', 0.08);
+    }
+    for (const id of ['seedSprout', 'starRoute', 'windowSketch', 'schoolSketch']) $(id).setAttribute('visible', false);
+    $('dryLeaf').removeAttribute('animation__lift');
+    $('dryLeaf').setAttribute('position', '0 0.011 0.029');
     hiddenClue.querySelector('small').textContent = '藏在猫影背后';
     for (const prop of [hiddenLetter, footprints, farewellNote]) prop.setAttribute('visible', false);
     farewellNote.setAttribute('rotation', '0 0 -8');
+    farewellNote.removeAttribute('animation__open');
+    farewellNote.removeAttribute('animation__flip');
+    farewellNote.setAttribute('scale', '1 1 1');
     $('lanternGlow').removeAttribute('animation__answer');
     $('lanternGlow').setAttribute('material', 'emissiveIntensity', 0.65);
     document.querySelectorAll('.reason-button').forEach((button) => {

@@ -153,7 +153,11 @@
             <a-cylinder position="0 -0.013 0" radius="0.066" height="0.019" color="#e4a282" segments-radial="24"></a-cylinder>
             <a-sphere position="0 -0.002 0" radius="0.056" scale="1 0.12 1" color="#50372e"></a-sphere>
             <a-sphere position="0.026 0.002 0.03" radius="0.014" rotation="0 0 20" scale="1.1 0.55 0.65" color="#cc9d58"></a-sphere>
-            <a-entity id="seedSprout">
+            <a-entity id="dryLeaf" position="0 0.011 0.029">
+              <a-sphere radius="0.042" scale="1.16 0.22 0.67" rotation="0 28 0" color="#a96c3d"></a-sphere>
+              <a-cylinder position="0 0.006 0.004" height="0.072" radius="0.002" rotation="0 28 84" color="#e2ae6d"></a-cylinder>
+            </a-entity>
+            <a-entity id="seedSprout" visible="false">
               <a-cylinder position="0 0.045 0" radius="0.0055" height="0.096" color="#6aa26a"></a-cylinder>
               <a-sphere position="-0.029 0.044 0.003" radius="0.028" rotation="0 0 -31" scale="1.27 0.42 0.42" color="#8cc675"></a-sphere>
               <a-sphere position="0.031 0.069 0" radius="0.032" rotation="0 0 28" scale="1.3 0.38 0.43" color="#acd984"></a-sphere>
@@ -167,12 +171,34 @@
             <a-box position="0 0.016 0.007" width="0.087" height="0.004" depth="0.001" color="#746786"></a-box>
             <a-box position="-0.014 0 0.007" width="0.06" height="0.004" depth="0.001" color="#746786"></a-box>
             <a-sphere position="0.037 -0.023 0.012" radius="0.012" scale="1 1 0.3" color="#d9836b"></a-sphere>
+            <a-entity id="windowSketch" position="0 0 -0.009" rotation="0 180 0" visible="false">
+              <a-box position="0 -0.020 0.003" width="0.040" height="0.024" depth="0.002" color="#b47159"></a-box>
+              <a-box position="0 0.006 0.003" width="0.0035" height="0.041" depth="0.002" color="#53764d"></a-box>
+              <a-sphere position="-0.011 0.018 0.003" radius="0.012" scale="1 0.42 0.09" rotation="0 0 -30" color="#7fa567"></a-sphere>
+              <a-sphere position="0.012 0.025 0.003" radius="0.013" scale="1 0.40 0.09" rotation="0 0 32" color="#7fa567"></a-sphere>
+              <a-box position="-0.049 -0.026 0.003" width="0.021" height="0.012" depth="0.002" color="#8f725a"></a-box>
+              <a-box position="0.049 -0.026 0.003" width="0.021" height="0.012" depth="0.002" color="#8f725a"></a-box>
+            </a-entity>
+            <a-entity id="schoolSketch" position="0 0 -0.009" rotation="0 180 0" visible="false">
+              <a-entity sculpted-ornament="type: star" position="0.010 0.019 0.006" scale="0.019 0.019 0.009" rotation="0 0 -21"></a-entity>
+              <a-box position="0 -0.029 0.004" width="0.10" height="0.010" depth="0.002" color="#687696"></a-box>
+              <a-box position="0.010 -0.020 0.004" width="0.078" height="0.007" depth="0.002" color="#8191b1"></a-box>
+              <a-box position="0.020 -0.013 0.004" width="0.057" height="0.007" depth="0.002" color="#a5afbc"></a-box>
+            </a-entity>
           </a-entity>
           <a-entity id="propMoon" class="ar-prop" position="0.36 0.02 0.20" visible="false">
             <a-entity sculpted-ornament="type: star" scale="0.085 0.085 0.085"
               animation="property: rotation; to: 0 360 0; dur: 6200; easing: linear; loop: true"></a-entity>
-            <a-octahedron position="0.073 0.061 0.032" radius="0.018" color="#ffdb92" material="emissive: #dfa258; emissiveIntensity: 0.4"></a-octahedron>
-            <a-octahedron position="-0.064 -0.047 0.016" radius="0.015" color="#fff1cc"></a-octahedron>
+            <a-octahedron id="starOne" position="-0.112 0.082 0.035" radius="0.039"
+              material="color: #9db6dc; emissive: #f2b970; emissiveIntensity: 0.08"></a-octahedron>
+            <a-octahedron id="starTwo" position="0.088 -0.065 0.035" radius="0.039"
+              material="color: #9db6dc; emissive: #f2b970; emissiveIntensity: 0.08"></a-octahedron>
+            <a-entity id="starRoute" visible="false">
+              <a-entity line="start: -0.112 0.082 0.035; end: 0.088 -0.065 0.035; color: #ffd797; opacity: 0.86"></a-entity>
+              <a-box position="0.093 -0.138 0.045" width="0.12" height="0.018" depth="0.061" color="#5e759e"></a-box>
+              <a-box position="0.11 -0.122 0.037" width="0.085" height="0.014" depth="0.045" color="#8a9cba"></a-box>
+              <a-box position="0.122 -0.110 0.027" width="0.063" height="0.013" depth="0.030" color="#bdc8d7"></a-box>
+            </a-entity>
           </a-entity>
           </a-entity>
         </a-entity>
@@ -207,6 +233,6 @@
       <div id="toast" class="toast hidden" role="status"></div>
     </section>
   </main>
-  <script src="app.js?v=footsteps"></script>
+  <script src="app.js?v=clue-details"></script>
 </body>
 </html>
