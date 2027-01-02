@@ -17,7 +17,7 @@
       </div>
       <p class="eyebrow">一段关于告别与选择的 WebAR 微剧</p>
       <h1>影子请假了</h1>
-      <p class="intro-copy">有一天，你的影子没有按时回来。<br />它留下一张请假条，等你读懂它的理由。</p>
+      <p class="intro-copy">放学时，你走到门口，才发现影子没有跟上来。<br />回到课桌前，你看见一张请假条。落款是你的影子。</p>
       <button id="startButton" class="primary-button">打开相机，寻找影子</button>
       <p class="small-note">请在另一台设备打开下面的识别图，再用手机对准它。</p>
       <a class="target-link" href="target-card.svg" target="_blank" rel="noreferrer">打开识别图 ↗</a>
@@ -107,32 +107,31 @@
       <div id="scanHint" class="scan-hint"><span class="scan-ring"></span><b>把镜头对准《影子请假条》</b><small>尽量让图卡完整入镜，并保持光线明亮</small></div>
       <div id="storyPanel" class="story-panel hidden">
         <p id="chapterLabel" class="chapter-label">第一幕 · 请假条</p>
-        <p id="storyText">“我不想再只做别人的影子了。你能帮我找到三个独立生活的理由吗？”</p>
+        <p id="storyText">“今天能借我一点时间吗？我本来想写上原因，却把那一页藏起来了。你愿意先看看我留下的东西吗？”</p>
       </div>
       <div id="taskPanel" class="task-panel hidden">
-        <div class="task-heading"><span>找到三个理由</span><span id="progressText">0 / 3</span></div>
+        <div class="task-heading"><span>影子留下的三件东西</span><span id="progressText">0 / 3</span></div>
         <div class="reason-row">
-          <button class="reason-button" data-reason="seed"><span>种子</span><small>可以自己生长</small></button>
-          <button class="reason-button" data-reason="note"><span>纸条</span><small>可以说出想法</small></button>
-          <button class="reason-button" data-reason="moon"><span>星光</span><small>可以照亮自己</small></button>
+          <button class="reason-button" data-reason="seed"><span>种子</span><small>它想做的事</small></button>
+          <button class="reason-button" data-reason="moon"><span>星光</span><small>它想走的路</small></button>
+          <button class="reason-button" data-reason="note"><span>纸条</span><small>它不敢说的话</small></button>
         </div>
         <div id="dragArea" class="drag-area">
-          <span id="dragStar" class="drag-star" role="button" tabindex="0" aria-label="拖动光点到影子">✦</span>
-          <span class="drag-caption">把光点拖给它</span>
+          <span id="dragStar" class="drag-star" role="button" tabindex="0" aria-disabled="true" aria-label="把小灯拖给影子">✦</span>
+          <span id="dragCaption" class="drag-caption">先点开三件东西</span>
           <span id="dropZone" class="drop-zone" aria-label="影子接收光点">影子</span>
         </div>
       </div>
       <div id="endingPanel" class="ending-panel hidden">
-        <p class="chapter-label">最后一幕 · 你的选择</p>
-        <p id="endingText">影子握住了自己的光。它望向你，等你决定怎么告别。</p>
+        <p class="chapter-label">你想怎么回应它？</p>
         <div class="ending-buttons">
-          <button id="returnEnding" class="ending-button">邀请它回家</button>
-          <button id="independentEnding" class="ending-button warm">祝它独立生活</button>
+          <button id="returnEnding" class="ending-button">明天在窗边见</button>
+          <button id="independentEnding" class="ending-button warm">去吧，想回来时再告诉我</button>
         </div>
       </div>
       <div id="toast" class="toast hidden" role="status"></div>
     </section>
   </main>
-  <script src="app.js?v=act2"></script>
+  <script src="app.js?v=letter-story"></script>
 </body>
 </html>

@@ -8,6 +8,7 @@
   const props = { seed: $('propSeed'), note: $('propNote'), moon: $('propMoon') };
   const character = $('shadowCharacter');
   const pulse = $('lightPulse');
+  const openingLine = $('storyText').textContent;
   let soundContext;
   let noiseBuffer;
   let cameraState = 'closed';
@@ -134,7 +135,7 @@
     if (hasScanned) return;
     hasScanned = true;
     playSound('scan');
-    say('找到了！影子把三件小东西藏在请假条里。');
+    say('找到影子了。点开它留下的三件东西。');
   });
   targetRoot.addEventListener('targetLost', () => setTracking(false));
   function maybeEnding() {
@@ -142,8 +143,8 @@
     if (state.found.size === 3 && state.hasStar) {
       $('taskPanel').classList.add('hidden');
       $('endingPanel').classList.remove('hidden');
-      $('chapterLabel').textContent = '第三幕 · 有了自己的光';
-      $('storyText').textContent = '“原来独立不是离开谁，而是我也能照亮自己。”';
+      $('chapterLabel').textContent = '第三幕 · 一盏自己的灯';
+      $('storyText').textContent = '“从这里走到窗边，原来也没多远。我今晚就想去。明天种子要是发芽了，我回来告诉你，好吗？”';
     }
   }
   function finishEnding(kind) {
@@ -153,25 +154,23 @@
     $('endingPanel').classList.add('hidden');
     $('storyPanel').classList.remove('hidden');
     if (kind === 'return') {
-      $('chapterLabel').textContent = '结局 A · 互相照亮';
-      $('storyText').textContent = '影子回到你的脚边，但这次它不再只是跟随。你们约好：彼此陪伴，也各自发光。';
-      say('影子答应和你一起回家。');
+      $('chapterLabel').textContent = '结局 A · 约好明天见';
+      $('storyText').textContent = '“好。我先到的话，就给你留个位置。”';
     } else {
-      $('chapterLabel').textContent = '结局 B · 独立的第一步';
-      $('storyText').textContent = '影子走进月光里，回头向你挥手。桌面只留下那颗小小的光，提醒你：告别也可以是祝福。';
-      say('你祝它自由，它把光留给了你。');
+      $('chapterLabel').textContent = '结局 B · 送它出发';
+      $('storyText').textContent = '“那我想先去看看操场的星星，再去窗边。回来的时候，我有两件事可以讲给你听了。”';
     }
-    const destination = kind === 'independent' ? '0.27 0.20 0.08' : '0 0.12 0.24';
-    character.setAttribute('animation', `property: position; to: ${destination}; dur: 950; easing: easeInOutQuad`);
+    const destination = kind === 'independent' ? '0.27 0.20 0.08' : '-0.32 0.10 0.12';
+    character.setAttribute('animation', `property: position; to: ${destination}; dur: 1350; easing: easeInOutQuad`);
+    character.setAttribute('animation__depart', 'property: scale; to: 0.05 0.05 0.05; dur: 500; delay: 850; easing: easeInQuad');
     state.endingTimer = window.setTimeout(() => {
-      character.removeAttribute('animation');
-      if (kind === 'independent') {
-        character.setAttribute('visible', false);
-        $('farewellStar').setAttribute('visible', true);
-      } else {
-        character.setAttribute('animation', 'property: position; to: 0 0.03 0.15; dur: 800; easing: easeInOutQuad');
-      }
-    }, 1000);
+      character.setAttribute('visible', false);
+      $('farewellStar').setAttribute('visible', true);
+      const caption = kind === 'return'
+        ? '这一次，你们约好在窗边见。'
+        : '请假条上没有写归期。落款还是你的影子。';
+      $('storyText').append(document.createElement('br'), caption);
+    }, 1400);
   }
 
   document.querySelectorAll('.reason-button').forEach((button) => {
@@ -179,18 +178,21 @@
       const key = button.dataset.reason;
       if (!tracking || state.found.has(key)) return;
       state.found.add(key);
-      $('chapterLabel').textContent = '第二幕 · 找到三个理由';
+      $('chapterLabel').textContent = '第二幕 · 读懂请假条';
       playSound(key);
       button.classList.add('done');
       button.setAttribute('aria-pressed', 'true');
       props[key].setAttribute('visible', 'true');
       const lines = {
-        seed: '种子说：我会自己扎根，也能慢慢长成一棵树。',
-        note: '纸条说：我可以认真说出“我想要什么”。',
-        moon: '星光说：哪怕很小，也能发出自己的亮光。',
+        seed: '“我在窗边埋了一粒种子。每天早上，我刚想停下来看看，你就背着书包走了。明天早上，我想自己去看看它。”',
+        moon: '“昨晚我看见操场那边亮着一颗星。我想绕过去看看，可你的脚已经转弯了。那是我第一次想走一条自己的路。”',
+        note: '“我原本写的是‘明天我想自己走’，后来改成了‘请假一天’。我怕你以为，我不想再跟你做朋友了。”',
       };
       $('storyText').textContent = lines[key];
-      say(lines[key]);
+      if (state.found.size === 3) {
+        $('dragCaption').textContent = '借我一点光吧，去窗边的路有点黑。';
+        dragStar.setAttribute('aria-disabled', 'false');
+      }
       maybeEnding();
     });
   });
@@ -202,6 +204,10 @@
   let pointer = null;
   dragStar.addEventListener('pointerdown', (event) => {
     if (!tracking) return;
+    if (state.found.size < 3) {
+      say('先点开三件东西，再把小灯借给影子。');
+      return;
+    }
     pointer = event.pointerId;
     dragStar.setPointerCapture(pointer);
     dragStar.dataset.startX = String(event.clientX);
@@ -222,7 +228,6 @@
     dragStar.style.transform = '';
     if (overlap && !state.hasStar) {
       state.hasStar = true;
-      $('chapterLabel').textContent = '第二幕 · 找到三个理由';
       dragArea.classList.add('received');
       playSound('light');
       $('shadowStar').setAttribute('visible', true);
@@ -232,8 +237,6 @@
       pulse.setAttribute('animation__fade', 'property: material.opacity; from: 0.8; to: 0; dur: 850; easing: easeOutQuad');
       dragStar.textContent = '✓';
       dragStar.style.pointerEvents = 'none';
-      $('storyText').textContent = '影子接住了光。它第一次看见自己的轮廓，也第一次没有躲开。';
-      say('光点送达，影子有了自己的光！');
       maybeEnding();
     } else {
       say('把光点拖到右侧的影子图标上。');
@@ -281,7 +284,9 @@
     });
     Object.values(props).forEach((prop) => prop.setAttribute('visible', 'false'));
     character.removeAttribute('animation');
+    character.removeAttribute('animation__depart');
     character.setAttribute('position', '0 0.03 0.15');
+    character.setAttribute('scale', '1 1 1');
     character.setAttribute('visible', true);
     $('farewellStar').setAttribute('visible', false);
     $('shadowStar').setAttribute('visible', false);
@@ -292,10 +297,12 @@
     pulse.removeAttribute('animation__fade');
     pulse.setAttribute('material', 'opacity', 0);
     $('dragStar').textContent = '✦'; $('dragStar').style.pointerEvents = '';
+    dragStar.setAttribute('aria-disabled', 'true');
+    $('dragCaption').textContent = '先点开三件东西';
     $('dragArea').classList.remove('received'); $('dragStar').style.transform = '';
     $('progressText').textContent = '0 / 3';
     $('chapterLabel').textContent = '第一幕 · 请假条';
-    $('storyText').textContent = '“我不想再只做别人的影子了。你能帮我找到三个独立生活的理由吗？”';
+    $('storyText').textContent = openingLine;
     setTracking(false);
   });
 
