@@ -1,16 +1,17 @@
 (() => {
   const $ = (id) => document.getElementById(id);
-  const state = { found: new Set(), hasStar: false, ending: false, toastTimer: 0, endingTimer: 0 };
+  const state = { found: new Set(), greeted: false, reply: null, ending: false, toastTimer: 0, endingTimer: 0 };
   const startButton = $('startButton');
   const scene = $('arScene');
   const targetRoot = $('targetRoot');
   const trackedContent = $('trackedContent');
   const props = { seed: $('propSeed'), note: $('propNote'), moon: $('propMoon') };
   const character = $('shadowCharacter');
-  const pulse = $('lightPulse');
+  const shadowModel = $('shadowModel');
   const openingLine = $('storyText').textContent;
   let soundContext;
   let noiseBuffer;
+  let windLoop;
   let cameraState = 'closed';
   let hasScanned = false;
   let tracking = false;
@@ -22,7 +23,7 @@
       soundContext ||= new AudioEngine();
       if (soundContext.state === 'suspended') soundContext.resume().catch(() => {});
       if (noiseBuffer) return;
-      const length = Math.floor(soundContext.sampleRate * 0.7);
+      const length = Math.floor(soundContext.sampleRate * 2);
       noiseBuffer = soundContext.createBuffer(1, length, soundContext.sampleRate);
       const samples = noiseBuffer.getChannelData(0);
       for (let i = 0; i < length; i++) samples[i] = 2 * Math.random() - 1;
@@ -61,6 +62,31 @@
     tone.stop(time + duration);
   }
 
+  function setWind(active) {
+    if (!noiseBuffer || soundContext.state !== 'running') return;
+    const now = soundContext.currentTime;
+    if (!active && windLoop) {
+      windLoop.gain.gain.setTargetAtTime(0, now, 0.07);
+      windLoop.source.stop(now + 0.3);
+      windLoop = null;
+      return;
+    }
+    if (!active || windLoop) return;
+    const source = soundContext.createBufferSource();
+    const filter = soundContext.createBiquadFilter();
+    const gain = soundContext.createGain();
+    source.buffer = noiseBuffer;
+    source.loop = true;
+    filter.type = 'bandpass';
+    filter.frequency.value = 470;
+    filter.Q.value = 0.5;
+    gain.gain.setValueAtTime(0, now);
+    gain.gain.linearRampToValueAtTime(0.066, now + 0.5);
+    source.connect(filter).connect(gain).connect(soundContext.destination);
+    source.start(now);
+    windLoop = { source, gain };
+  }
+
   function glass(time, volume) {
     // Inharmonic partials sound like one glass tap rather than a chord.
     resonance(time, 0.48, 1180, 1176, volume);
@@ -85,13 +111,20 @@
     moon(time) {
       glass(time, 0.16);
     },
-    light(time) {
-      rustle(time, 0.65, 400, 2800, 0.44, 0.19);
-      glass(time + 0.22, 0.18);
+    greeting(time) {
+      resonance(time, 0.26, 410, 690, 0.12);
+      rustle(time, 0.2, 1300, 720, 0.13);
+    },
+    reply(time) {
+      rustle(time, 0.085, 2600, 4900, 0.48);
+      rustle(time + 0.06, 0.16, 3600, 1100, 0.42);
+      resonance(time + 0.13, 0.15, 270, 140, 0.10);
     },
     return(time) {
       resonance(time, 0.17, 143, 56, 0.15);
-      resonance(time + 0.18, 0.25, 125, 48, 0.12);
+      rustle(time, 0.14, 1150, 320, 0.27);
+      resonance(time + 0.34, 0.21, 135, 61, 0.12);
+      rustle(time + 0.34, 0.15, 1050, 370, 0.20);
     },
     independent(time) {
       rustle(time, 0.66, 1400, 410, 0.31, 0.17);
@@ -104,8 +137,6 @@
     sounds[name](soundContext.currentTime);
   }
 
-  pulse.addEventListener('animationcomplete__fade', () => pulse.setAttribute('visible', false));
-
   function say(text, duration = 2200) {
     const toast = $('toast');
     toast.textContent = text;
@@ -115,15 +146,16 @@
   }
   function setTracking(found) {
     tracking = found;
-    const canChoose = state.found.size === 3 && state.hasStar;
+    setWind(found && !state.ending);
+    const canChoose = state.found.size === 3;
     trackedContent.setAttribute('visible', found);
     $('scanHint').classList.toggle('hidden', found);
     $('storyPanel').classList.toggle('hidden', !found);
-    $('taskPanel').classList.toggle('hidden', !found || canChoose || state.ending);
+    $('taskPanel').classList.toggle('hidden', !found || !state.greeted || canChoose || state.ending);
     $('endingPanel').classList.toggle('hidden', !found || !canChoose || state.ending);
     if (!found) {
       pointer = null;
-      dragStar.style.transform = '';
+      dragLetter.style.transform = '';
       window.clearTimeout(state.toastTimer);
       $('toast').classList.add('hidden');
     }
@@ -135,22 +167,50 @@
     if (hasScanned) return;
     hasScanned = true;
     playSound('scan');
-    say('找到影子了。点开它留下的三件东西。');
   });
   targetRoot.addEventListener('targetLost', () => setTracking(false));
-  function maybeEnding() {
+
+  let raycaster;
+  function hitsShadow(x, y) {
+    const mesh = shadowModel.getObject3D('mesh');
+    if (!mesh || !scene.camera || !scene.canvas) return false;
+    const bounds = scene.canvas.getBoundingClientRect();
+    if (x < bounds.left || x > bounds.right || y < bounds.top || y > bounds.bottom) return false;
+    const { THREE } = AFRAME;
+    raycaster ||= new THREE.Raycaster();
+    const point = new THREE.Vector2(
+      (x - bounds.left) / bounds.width * 2 - 1,
+      1 - (y - bounds.top) / bounds.height * 2
+    );
+    raycaster.setFromCamera(point, scene.camera);
+    return raycaster.intersectObject(mesh, true).length > 0;
+  }
+
+  $('arScreen').addEventListener('click', (event) => {
+    if (!tracking || state.greeted || event.target.closest('button, header, .story-panel')) return;
+    if (!hitsShadow(event.clientX, event.clientY)) return;
+    state.greeted = true;
+    shadowModel.pause();
+    shadowModel.object3D.rotation.y = 0;
+    character.setAttribute('animation__greet', 'property: position; from: 0 0.03 0.15; to: 0 0.07 0.15; dur: 230; dir: alternate; loop: 1; easing: easeOutQuad');
+    playSound('greeting');
+    $('storyText').textContent = '“今天能借我一点时间吗？我本来想写上原因，却把那一页藏起来了。你愿意先看看我留下的东西吗？”';
+    setTracking(true);
+  });
+
+  function updateProgress() {
     $('progressText').textContent = `${state.found.size} / 3`;
-    if (state.found.size === 3 && state.hasStar) {
-      $('taskPanel').classList.add('hidden');
-      $('endingPanel').classList.remove('hidden');
-      $('chapterLabel').textContent = '第三幕 · 一盏自己的灯';
-      $('storyText').textContent = '“从这里走到窗边，原来也没多远。我今晚就想去。明天种子要是发芽了，我回来告诉你，好吗？”';
+    if (state.found.size === 3) {
+      $('storyText').append(document.createElement('br'), '“现在你知道我为什么请假了。你想对我说什么？”');
+      setTracking(tracking);
     }
   }
   function finishEnding(kind) {
     if (!tracking || state.ending) return;
     state.ending = true;
-    playSound(kind);
+    playSound('reply');
+    setWind(false);
+    $('receivedLetter').setAttribute('visible', true);
     $('endingPanel').classList.add('hidden');
     $('storyPanel').classList.remove('hidden');
     if (kind === 'return') {
@@ -161,16 +221,17 @@
       $('storyText').textContent = '“那我想先去看看操场的星星，再去窗边。回来的时候，我有两件事可以讲给你听了。”';
     }
     const destination = kind === 'independent' ? '0.27 0.20 0.08' : '-0.32 0.10 0.12';
-    character.setAttribute('animation', `property: position; to: ${destination}; dur: 1350; easing: easeInOutQuad`);
-    character.setAttribute('animation__depart', 'property: scale; to: 0.05 0.05 0.05; dur: 500; delay: 850; easing: easeInQuad');
+    character.setAttribute('animation', `property: position; to: ${destination}; dur: 1350; delay: 650; easing: easeInOutQuad`);
+    character.setAttribute('animation__depart', 'property: scale; to: 0.05 0.05 0.05; dur: 500; delay: 1500; easing: easeInQuad');
     state.endingTimer = window.setTimeout(() => {
+      if (tracking) playSound(kind);
       character.setAttribute('visible', false);
       $('farewellStar').setAttribute('visible', true);
       const caption = kind === 'return'
         ? '这一次，你们约好在窗边见。'
         : '请假条上没有写归期。落款还是你的影子。';
       $('storyText').append(document.createElement('br'), caption);
-    }, 1400);
+    }, 2000);
   }
 
   document.querySelectorAll('.reason-button').forEach((button) => {
@@ -190,62 +251,61 @@
       };
       $('storyText').textContent = lines[key];
       if (state.found.size === 3) {
-        $('dragCaption').textContent = '借我一点光吧，去窗边的路有点黑。';
-        dragStar.setAttribute('aria-disabled', 'false');
+        $('chapterLabel').textContent = '第三幕 · 给影子回信';
       }
-      maybeEnding();
+      updateProgress();
     });
   });
 
-  // A small, forgiving pointer drag is the second interaction type: move the light to the shadow.
-  const dragStar = $('dragStar');
+  const dragLetter = $('dragLetter');
   const dragArea = $('dragArea');
   const dropZone = $('dropZone');
+  const returnEnding = $('returnEnding');
+  const independentEnding = $('independentEnding');
   let pointer = null;
-  dragStar.addEventListener('pointerdown', (event) => {
-    if (!tracking) return;
-    if (state.found.size < 3) {
-      say('先点开三件东西，再把小灯借给影子。');
-      return;
-    }
+  dragLetter.addEventListener('pointerdown', (event) => {
+    if (!tracking || !state.reply || state.ending) return;
     pointer = event.pointerId;
-    dragStar.setPointerCapture(pointer);
-    dragStar.dataset.startX = String(event.clientX);
-    dragStar.dataset.startY = String(event.clientY);
+    dragLetter.setPointerCapture(pointer);
+    dragLetter.dataset.startX = String(event.clientX);
+    dragLetter.dataset.startY = String(event.clientY);
   });
-  dragStar.addEventListener('pointermove', (event) => {
+  dragLetter.addEventListener('pointermove', (event) => {
     if (pointer !== event.pointerId) return;
-    const dx = event.clientX - Number(dragStar.dataset.startX || event.clientX);
-    const dy = event.clientY - Number(dragStar.dataset.startY || event.clientY);
-    dragStar.style.transform = `translate(${dx}px, ${dy}px)`;
+    const dx = event.clientX - Number(dragLetter.dataset.startX);
+    const dy = event.clientY - Number(dragLetter.dataset.startY);
+    dragLetter.style.transform = `translate(${dx}px, ${dy}px)`;
   });
-  dragStar.addEventListener('pointerup', (event) => {
+  dragLetter.addEventListener('pointerup', (event) => {
     if (pointer !== event.pointerId) return;
     pointer = null;
-    const starBox = dragStar.getBoundingClientRect();
+    const letterBox = dragLetter.getBoundingClientRect();
     const targetBox = dropZone.getBoundingClientRect();
-    const overlap = starBox.left < targetBox.right && starBox.right > targetBox.left && starBox.top < targetBox.bottom && starBox.bottom > targetBox.top;
-    dragStar.style.transform = '';
-    if (overlap && !state.hasStar) {
-      state.hasStar = true;
-      dragArea.classList.add('received');
-      playSound('light');
-      $('shadowStar').setAttribute('visible', true);
-      $('chestLight').setAttribute('animation__glow', 'property: light.intensity; from: 0; to: 0.34; dur: 380; easing: easeOutQuad');
-      pulse.setAttribute('visible', true);
-      pulse.setAttribute('animation__expand', 'property: scale; from: 0.45 0.45 1; to: 2.75 2.75 1; dur: 850; easing: easeOutCubic');
-      pulse.setAttribute('animation__fade', 'property: material.opacity; from: 0.8; to: 0; dur: 850; easing: easeOutQuad');
-      dragStar.textContent = '✓';
-      dragStar.style.pointerEvents = 'none';
-      maybeEnding();
+    const overlap = letterBox.left < targetBox.right && letterBox.right > targetBox.left && letterBox.top < targetBox.bottom && letterBox.bottom > targetBox.top;
+    dragLetter.style.transform = '';
+    if (overlap || hitsShadow(event.clientX, event.clientY)) {
+      finishEnding(state.reply);
     } else {
-      say('把光点拖到右侧的影子图标上。');
+      say('把回信拖到镜头里的猫影，或右侧的「猫影」。');
     }
   });
-  dragStar.addEventListener('pointercancel', () => { pointer = null; dragStar.style.transform = ''; });
+  dragLetter.addEventListener('pointercancel', () => { pointer = null; dragLetter.style.transform = ''; });
 
-  $('returnEnding').addEventListener('click', () => finishEnding('return'));
-  $('independentEnding').addEventListener('click', () => finishEnding('independent'));
+  function chooseReply(kind, button) {
+    if (!tracking || state.ending) return;
+    state.reply = kind;
+    returnEnding.setAttribute('aria-pressed', String(kind === 'return'));
+    independentEnding.setAttribute('aria-pressed', String(kind === 'independent'));
+    $('replyText').textContent = button.textContent;
+    dragArea.classList.remove('hidden');
+  }
+  returnEnding.addEventListener('click', () => chooseReply('return', returnEnding));
+  independentEnding.addEventListener('click', () => chooseReply('independent', independentEnding));
+  dragLetter.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    event.preventDefault();
+    if (state.reply) finishEnding(state.reply);
+  });
   function returnToIntro() {
     cameraState = 'closed';
     if (targetRoot.object3D) targetRoot.object3D.visible = false;
@@ -277,7 +337,7 @@
       window.location.reload();
       return;
     }
-    state.found.clear(); state.hasStar = false; state.ending = false;
+    state.found.clear(); state.greeted = false; state.reply = null; state.ending = false;
     document.querySelectorAll('.reason-button').forEach((button) => {
       button.classList.remove('done');
       button.setAttribute('aria-pressed', 'false');
@@ -285,21 +345,17 @@
     Object.values(props).forEach((prop) => prop.setAttribute('visible', 'false'));
     character.removeAttribute('animation');
     character.removeAttribute('animation__depart');
+    character.removeAttribute('animation__greet');
+    shadowModel.play();
     character.setAttribute('position', '0 0.03 0.15');
     character.setAttribute('scale', '1 1 1');
     character.setAttribute('visible', true);
     $('farewellStar').setAttribute('visible', false);
-    $('shadowStar').setAttribute('visible', false);
-    $('chestLight').removeAttribute('animation__glow');
-    $('chestLight').setAttribute('light', 'intensity', 0);
-    pulse.setAttribute('visible', false);
-    pulse.removeAttribute('animation__expand');
-    pulse.removeAttribute('animation__fade');
-    pulse.setAttribute('material', 'opacity', 0);
-    $('dragStar').textContent = '✦'; $('dragStar').style.pointerEvents = '';
-    dragStar.setAttribute('aria-disabled', 'true');
-    $('dragCaption').textContent = '先点开三件东西';
-    $('dragArea').classList.remove('received'); $('dragStar').style.transform = '';
+    $('receivedLetter').setAttribute('visible', false);
+    dragArea.classList.add('hidden');
+    dragLetter.style.transform = '';
+    returnEnding.setAttribute('aria-pressed', 'false');
+    independentEnding.setAttribute('aria-pressed', 'false');
     $('progressText').textContent = '0 / 3';
     $('chapterLabel').textContent = '第一幕 · 请假条';
     $('storyText').textContent = openingLine;

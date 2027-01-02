@@ -74,14 +74,12 @@
           <a-entity id="shadowCharacter" position="0 0.03 0.15">
             <a-entity id="shadowModel" gltf-model="#catModel" rotation="0 -15 0"
               animation__turn="property: rotation; from: 0 -15 0; to: 0 15 0; dur: 2100; dir: alternate; loop: true; easing: easeInOutSine"></a-entity>
-            <a-ring id="lightPulse" position="0 -0.105 0.155" radius-inner="0.125" radius-outer="0.134"
-              color="#ffe19a" visible="false"
-              material="shader: flat; transparent: true; depthWrite: false; opacity: 0; side: double"></a-ring>
-            <a-octahedron id="shadowStar" position="0 -0.105 0.16" radius="0.034" visible="false"
-              material="color: #ffdc85; emissive: #ffbc56; emissiveIntensity: 0.95; roughness: 0.35"
-              animation__spin="property: rotation; to: 0 360 0; dur: 2400; easing: linear; loop: true"></a-octahedron>
-            <a-entity id="chestLight" position="0 -0.09 0.19"
-              light="type: point; color: #ffd28b; intensity: 0; distance: 0.55; decay: 2"></a-entity>
+            <a-entity id="receivedLetter" position="0 -0.105 0.145" rotation="0 0 -9" visible="false">
+              <a-box width="0.15" height="0.097" depth="0.012" color="#ffdfa2"></a-box>
+              <a-box position="0 0.015 0.007" width="0.088" height="0.004" depth="0.002" color="#685978"></a-box>
+              <a-box position="-0.009 -0.002 0.007" width="0.07" height="0.004" depth="0.002" color="#685978"></a-box>
+              <a-sphere position="0.042 -0.025 0.009" radius="0.015" scale="1 1 0.35" color="#d67e69"></a-sphere>
+            </a-entity>
           </a-entity>
           <a-entity id="propSeed" class="ar-prop" position="-0.46 -0.15 0.12" visible="false" animation="property: rotation; to: 0 360 0; dur: 5000; easing: linear; loop: true">
             <a-sphere position="0 -0.04 0" radius="0.039" scale="1 0.72 0.8" color="#aa784a"></a-sphere>
@@ -107,7 +105,7 @@
       <div id="scanHint" class="scan-hint"><span class="scan-ring"></span><b>把镜头对准《影子请假条》</b><small>尽量让图卡完整入镜，并保持光线明亮</small></div>
       <div id="storyPanel" class="story-panel hidden">
         <p id="chapterLabel" class="chapter-label">第一幕 · 请假条</p>
-        <p id="storyText">“今天能借我一点时间吗？我本来想写上原因，却把那一页藏起来了。你愿意先看看我留下的东西吗？”</p>
+        <p id="storyText">点一下镜头里的猫影，听听它为什么请假。</p>
       </div>
       <div id="taskPanel" class="task-panel hidden">
         <div class="task-heading"><span>影子留下的三件东西</span><span id="progressText">0 / 3</span></div>
@@ -116,11 +114,6 @@
           <button class="reason-button" data-reason="moon"><span>星光</span><small>它想走的路</small></button>
           <button class="reason-button" data-reason="note"><span>纸条</span><small>它不敢说的话</small></button>
         </div>
-        <div id="dragArea" class="drag-area">
-          <span id="dragStar" class="drag-star" role="button" tabindex="0" aria-disabled="true" aria-label="把小灯拖给影子">✦</span>
-          <span id="dragCaption" class="drag-caption">先点开三件东西</span>
-          <span id="dropZone" class="drop-zone" aria-label="影子接收光点">影子</span>
-        </div>
       </div>
       <div id="endingPanel" class="ending-panel hidden">
         <p class="chapter-label">你想怎么回应它？</p>
@@ -128,10 +121,15 @@
           <button id="returnEnding" class="ending-button">明天在窗边见</button>
           <button id="independentEnding" class="ending-button warm">去吧，想回来时再告诉我</button>
         </div>
+        <div id="dragArea" class="drag-area hidden">
+          <span id="dragLetter" class="drag-star" role="button" tabindex="0" aria-label="拖动回信">✉</span>
+          <span class="drag-caption"><strong id="replyText"></strong><br />把回信拖给猫影</span>
+          <span id="dropZone" class="drop-zone" aria-label="猫影接收回信">猫影</span>
+        </div>
       </div>
       <div id="toast" class="toast hidden" role="status"></div>
     </section>
   </main>
-  <script src="app.js?v=letter-story"></script>
+  <script src="app.js?v=reply"></script>
 </body>
 </html>
