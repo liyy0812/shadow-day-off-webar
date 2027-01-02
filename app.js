@@ -98,7 +98,8 @@
       $('shadowStar').setAttribute('visible', 'true');
       $('shadowOutline').setAttribute('visible', 'true');
       $('lightPulse').setAttribute('visible', 'true');
-      $('lightPulse').setAttribute('animation__expand', 'property: scale; from: 0.55 0.55 1; to: 1.35 1.35 1; dur: 920; dir: alternate; loop: 2; easing: easeOutCubic');
+      $('lightPulse').setAttribute('animation__expand', 'property: scale; from: 0.45 0.45 1; to: 2.6 2.6 1; dur: 950; loop: 2; easing: easeOutCubic');
+      $('lightPulse').setAttribute('animation__fade', 'property: material.opacity; from: 0.95; to: 0; dur: 950; loop: 2; easing: easeOutQuad');
       $('shadowStar').setAttribute('animation__spark', 'property: scale; from: 0.75 0.75 1; to: 1.45 1.45 1; dur: 520; dir: alternate; loop: 3; easing: easeOutQuad');
       $('shadowOutline').setAttribute('animation__breathe', 'property: scale; from: 1 1 1; to: 1.09 1.09 1; dur: 800; dir: alternate; loop: 2; easing: easeInOutSine');
       $('shadowSprite').setAttribute('animation__shine', 'property: scale; to: 1.12 1.12 1; dur: 420; dir: alternate; loop: 2; easing: easeOutQuad');
@@ -125,7 +126,7 @@
     $('shadowStar').setAttribute('visible', 'false');
     $('shadowStar').removeAttribute('animation__spark');
     $('shadowOutline').setAttribute('visible', 'false'); $('shadowOutline').removeAttribute('animation__breathe');
-    $('lightPulse').setAttribute('visible', 'false'); $('lightPulse').removeAttribute('animation__expand');
+    $('lightPulse').setAttribute('visible', 'false'); $('lightPulse').removeAttribute('animation__expand'); $('lightPulse').removeAttribute('animation__fade'); $('lightPulse').setAttribute('material', 'shader: flat; transparent: true; side: double; opacity: 0.95');
     $('dragStar').textContent = '✦'; $('dragStar').style.pointerEvents = '';
     $('dragArea').classList.remove('received'); $('dragStar').style.transform = '';
     $('progressText').textContent = '0 / 3';
