@@ -1,19 +1,26 @@
 (() => {
   const $ = (id) => document.getElementById(id);
-  const state = { found: new Set(), greeted: false, reply: null, ending: false, toastTimer: 0, endingTimer: 0 };
+  const state = { found: new Set(), greeted: false, reply: null, ending: false,
+    trail: 'locked', farewell: 'hidden', toastTimer: 0, sceneTimer: 0 };
   const startButton = $('startButton');
   const scene = $('arScene');
   const targetRoot = $('targetRoot');
   const trackedContent = $('trackedContent');
-  const props = { seed: $('propSeed'), note: $('propNote'), moon: $('propMoon') };
+  const props = { seed: $('propSeed'), moon: $('propMoon') };
   const character = $('shadowCharacter');
   const shadowModel = $('shadowModel');
+  const shadowTurn = $('shadowTurn');
+  const hiddenLetter = $('hiddenLetter');
+  const footprints = $('footprints');
+  const farewellNote = $('farewellNote');
+  const hiddenClue = $('hiddenClue');
   const openingLine = $('storyText').textContent;
   let soundContext;
   let noiseBuffer;
   let cameraState = 'closed';
   let hasScanned = false;
   let tracking = false;
+  let clockTimer = 0;
 
   function enableSound() {
     const AudioEngine = window.AudioContext || window.webkitAudioContext;
@@ -73,6 +80,16 @@
       resonance(time, 0.25, 360, 790, 0.14);
       resonance(time + 0.07, 0.22, 720, 1250, 0.045);
     },
+    tick(time) {
+      resonance(time, 0.043, 940, 730, 0.036);
+    },
+    heartbeat(time) {
+      resonance(time, 0.20, 112, 63, 0.14);
+      resonance(time + 0.29, 0.23, 105, 57, 0.105);
+    },
+    lantern(time) {
+      glass(time, 0.075);
+    },
     seed(time) {
       resonance(time, 0.12, 580, 210, 0.12);
       resonance(time + 0.083, 0.09, 490, 160, 0.076);
@@ -115,6 +132,16 @@
     sounds[name](soundContext.currentTime);
   }
 
+  function updateClock() {
+    const shouldTick = tracking && !state.ending && state.found.size < 3;
+    if (shouldTick && !clockTimer) {
+      clockTimer = window.setInterval(() => playSound('tick'), 1250);
+    } else if (!shouldTick && clockTimer) {
+      window.clearInterval(clockTimer);
+      clockTimer = 0;
+    }
+  }
+
   function say(text, duration = 2200) {
     const toast = $('toast');
     toast.textContent = text;
@@ -124,6 +151,7 @@
   }
   function setTracking(found) {
     tracking = found;
+    updateClock();
     const canChoose = state.found.size === 3;
     trackedContent.setAttribute('visible', found);
     $('scanHint').classList.toggle('hidden', found);
@@ -149,9 +177,8 @@
   targetRoot.addEventListener('targetLost', () => setTracking(false));
 
   let raycaster;
-  function hitsShadow(x, y) {
-    const mesh = shadowModel.getObject3D('mesh');
-    if (!mesh || !scene.camera || !scene.canvas) return false;
+  function hits(element, x, y) {
+    if (!element || !scene.camera || !scene.canvas) return false;
     const bounds = scene.canvas.getBoundingClientRect();
     if (x < bounds.left || x > bounds.right || y < bounds.top || y > bounds.bottom) return false;
     const { THREE } = AFRAME;
@@ -161,7 +188,13 @@
       1 - (y - bounds.top) / bounds.height * 2
     );
     raycaster.setFromCamera(point, scene.camera);
-    return raycaster.intersectObject(mesh, true).length > 0;
+    return raycaster.intersectObject(element, true).length > 0;
+  }
+  function hitsShadow(x, y) {
+    return hits(shadowModel.getObject3D('mesh'), x, y);
+  }
+  function hitsProp(entity, event) {
+    return hits(entity.object3D, event.clientX, event.clientY);
   }
 
   function greetShadow() {
@@ -171,78 +204,137 @@
     shadowModel.object3D.rotation.y = 0;
     character.setAttribute('animation__greet', 'property: position; from: 0 0.03 0.15; to: 0 0.07 0.15; dur: 230; dir: alternate; loop: 1; easing: easeOutQuad');
     playSound('greeting');
-    $('storyText').textContent = '“今天能借我一点时间吗？我本来想写上原因，却把那一页藏起来了。你愿意先看看我留下的东西吗？”';
+    $('storyText').textContent = '“你回来找我了？我有件事，没敢写在请假条上。先看看我留下的种子和星光吧。”';
     setTracking(true);
   }
 
   const arScreen = $('arScreen');
   let turnGesture = null;
   arScreen.addEventListener('pointerdown', (event) => {
-    if (!tracking || state.ending || turnGesture ||
+    if (!tracking || turnGesture ||
         event.target.closest('button, header, .story-panel, .task-panel, .ending-panel, .toast')) return;
+    const action = getSceneAction(event);
+    if (!action && (state.ending || state.trail === 'walking')) return;
+    if (action) {
+      turnGesture = { id: event.pointerId, x: event.clientX, y: event.clientY, action };
+      arScreen.setPointerCapture(event.pointerId);
+      return;
+    }
     if (!hitsShadow(event.clientX, event.clientY)) return;
     turnGesture = {
       id: event.pointerId, x: event.clientX, y: event.clientY, moved: false,
-      rotation: shadowModel.object3D.rotation.y,
+      rotation: shadowTurn.object3D.rotation.y,
     };
     arScreen.setPointerCapture(event.pointerId);
   });
   arScreen.addEventListener('pointermove', (event) => {
-    if (turnGesture?.id !== event.pointerId) return;
+    if (turnGesture?.id !== event.pointerId || turnGesture.action) return;
     const movement = event.clientX - turnGesture.x;
     if (Math.abs(movement) < 6 && !turnGesture.moved) return;
     if (!turnGesture.moved) {
       turnGesture.moved = true;
       shadowModel.pause();
     }
-    shadowModel.object3D.rotation.y = (turnGesture.rotation + movement * 0.022) % (2 * Math.PI);
+    shadowTurn.object3D.rotation.y = (turnGesture.rotation + movement * 0.022) % (2 * Math.PI);
   });
   arScreen.addEventListener('pointerup', (event) => {
     if (turnGesture?.id !== event.pointerId) return;
     const tap = !turnGesture.moved && Math.hypot(event.clientX - turnGesture.x, event.clientY - turnGesture.y) < 8;
+    const action = turnGesture.action;
     turnGesture = null;
-    if (tap && tracking) greetShadow();
+    if (tap && tracking) (action || greetShadow)();
   });
   arScreen.addEventListener('lostpointercapture', (event) => {
     if (turnGesture?.id === event.pointerId) turnGesture = null;
   });
 
+  function getSceneAction(event) {
+    if (state.farewell === 'ready' && hitsProp(farewellNote, event)) return openFarewell;
+    if (state.trail === 'ready' && hitsProp(footprints, event)) return followFootprints;
+    if (state.trail === 'walked' && !state.found.has('note') &&
+        Math.cos(shadowTurn.object3D.rotation.y) < -0.35 && hitsProp(hiddenLetter, event)) return openHiddenLetter;
+    return null;
+  }
+
+  function followFootprints() {
+    state.trail = 'walking';
+    $('storyText').textContent = '“以前你一走，我就得跟上。你看。”';
+    character.removeAttribute('animation__greet');
+    character.setAttribute('animation__walk', 'property: position; from: 0 0.03 0.15; to: 0.12 0.06 0.16; dur: 1250; easing: easeInOutSine');
+    playSound('return');
+    state.sceneTimer = window.setTimeout(() => {
+      if (tracking) playSound('moon');
+      state.trail = 'walked';
+      footprints.setAttribute('visible', false);
+      hiddenLetter.setAttribute('visible', true);
+      hiddenClue.querySelector('small').textContent = '转到背面，再点纸条';
+      $('storyText').textContent = '“那天我想停下来看看，你的脚却已经转弯了。后来我才写了请假条。还有一句没写完，藏在我背后。”';
+    }, 1500);
+  }
+
+  function openHiddenLetter() {
+    state.found.add('note');
+    hiddenClue.classList.add('done');
+    hiddenLetter.setAttribute('visible', false);
+    playSound('note');
+    $('chapterLabel').textContent = '第三幕 · 给影子回信';
+    $('storyText').textContent = '“我原本写的是‘明天我想自己走’，后来只敢写‘请假一天’。如果我明天不跟着你，你还会来找我吗？”';
+    updateProgress();
+  }
+
+  function openFarewell() {
+    state.farewell = 'opened';
+    playSound('note');
+    farewellNote.setAttribute('rotation', '0 0 0');
+    $('chapterLabel').textContent = '尾声 · 影子的便条';
+    $('storyText').textContent = state.reply === 'return'
+      ? '“我先到的话，就给你留个位置。”'
+      : '“等我回来，我想告诉你，操场那边的星星是什么样的。”';
+  }
+
   function updateProgress() {
     $('progressText').textContent = `${state.found.size} / 3`;
     if (state.found.size === 3) {
-      $('storyText').append(document.createElement('br'), '“现在你知道我为什么请假了。你想对我说什么？”');
       setTracking(tracking);
     }
   }
   function finishEnding(kind) {
     if (!tracking || state.ending) return;
     state.ending = true;
-    playSound('reply');
-    $('receivedLetter').setAttribute('visible', true);
+    playSound('heartbeat');
+    updateClock();
     $('endingPanel').classList.add('hidden');
-    $('storyPanel').classList.remove('hidden');
-    if (kind === 'return') {
-      $('chapterLabel').textContent = '结局 A · 约好明天见';
-      $('storyText').textContent = '“好。我先到的话，就给你留个位置。”';
-    } else {
-      $('chapterLabel').textContent = '结局 B · 送它出发';
-      $('storyText').textContent = '“那我想先去看看操场的星星，再去窗边。回来的时候，我有两件事可以讲给你听了。”';
+    $('storyText').textContent = '影子伸出爪子，又停了一下。';
+    character.removeAttribute('animation__walk');
+    shadowTurn.object3D.rotation.y = 0;
+    character.setAttribute('animation__hesitate', 'property: position; to: 0.09 0.06 0.12; dur: 360; easing: easeOutSine');
+    state.sceneTimer = window.setTimeout(() => acceptReply(kind), 700);
+  }
+
+  function acceptReply(kind) {
+    character.removeAttribute('animation__hesitate');
+    if (tracking) {
+      playSound('reply');
+      playSound('lantern');
     }
+    $('receivedLetter').setAttribute('visible', true);
+    $('lanternGlow').setAttribute('animation__answer', 'property: material.emissiveIntensity; from: 0.65; to: 1.25; dur: 450');
+    $('chapterLabel').textContent = kind === 'return' ? '结局 A · 约好明天见' : '结局 B · 送它出发';
+    $('storyText').textContent = kind === 'return' ? '“好，明天在窗边见。”' : '“好，那我先去看看操场那颗星。”';
     const destination = kind === 'independent' ? '0.27 0.20 0.08' : '-0.32 0.10 0.12';
     character.setAttribute('animation', `property: position; to: ${destination}; dur: 1350; delay: 650; easing: easeInOutQuad`);
     character.setAttribute('animation__depart', 'property: scale; to: 0.05 0.05 0.05; dur: 500; delay: 1500; easing: easeInQuad');
-    state.endingTimer = window.setTimeout(() => {
+    state.sceneTimer = window.setTimeout(() => {
       if (tracking) playSound(kind);
       character.setAttribute('visible', false);
       $('farewellStar').setAttribute('visible', true);
-      const caption = kind === 'return'
-        ? '这一次，你们约好在窗边见。'
-        : '请假条上没有写归期。落款还是你的影子。';
-      $('storyText').append(document.createElement('br'), caption);
+      farewellNote.setAttribute('visible', true);
+      state.farewell = 'ready';
+      $('storyText').textContent = '猫影走了，石台上多了一张便条。点开看看。';
     }, 2000);
   }
 
-  document.querySelectorAll('.reason-button').forEach((button) => {
+  document.querySelectorAll('[data-reason]').forEach((button) => {
     button.addEventListener('click', () => {
       const key = button.dataset.reason;
       if (!tracking || state.found.has(key)) return;
@@ -258,14 +350,22 @@
       const lines = {
         seed: '“我在窗边埋了一粒种子。每天早上，我刚想停下来看看，你就背着书包走了。明天早上，我想自己去看看它。”',
         moon: '“昨晚我看见操场那边亮着一颗星。我想绕过去看看，可你的脚已经转弯了。那是我第一次想走一条自己的路。”',
-        note: '“我原本写的是‘明天我想自己走’，后来改成了‘请假一天’。我怕你以为，我不想再跟你做朋友了。”',
       };
       $('storyText').textContent = lines[key];
-      if (state.found.size === 3) {
-        $('chapterLabel').textContent = '第三幕 · 给影子回信';
+      if (state.found.size === 2) {
+        state.trail = 'ready';
+        footprints.setAttribute('visible', true);
+        hiddenClue.querySelector('small').textContent = '先看脚印';
+        $('storyText').append(document.createElement('br'), '点石台旁的脚印，看看那天发生了什么。');
       }
       updateProgress();
     });
+  });
+  hiddenClue.addEventListener('click', () => {
+    if (state.found.has('note')) return;
+    if (state.trail === 'walked') say('在猫影身上左右拖动，找到背后的纸条再点开。');
+    else if (state.trail === 'ready') followFootprints();
+    else if (state.trail === 'locked') say('先看看种子和星光。');
   });
 
   const dragLetter = $('dragLetter');
@@ -341,7 +441,7 @@
       return;
     }
     if (cameraState !== 'ready') return;
-    window.clearTimeout(state.endingTimer);
+    window.clearTimeout(state.sceneTimer);
     returnToIntro();
     try { scene.systems['mindar-image-system']?.stop(); } catch (error) {
       console.warn('Camera stop failed:', error);
@@ -349,6 +449,13 @@
       return;
     }
     state.found.clear(); state.greeted = false; state.reply = null; state.ending = false;
+    state.trail = 'locked';
+    state.farewell = 'hidden';
+    hiddenClue.querySelector('small').textContent = '藏在猫影背后';
+    for (const prop of [hiddenLetter, footprints, farewellNote]) prop.setAttribute('visible', false);
+    farewellNote.setAttribute('rotation', '0 0 -8');
+    $('lanternGlow').removeAttribute('animation__answer');
+    $('lanternGlow').setAttribute('material', 'emissiveIntensity', 0.65);
     document.querySelectorAll('.reason-button').forEach((button) => {
       button.classList.remove('done');
       button.setAttribute('aria-pressed', 'false');
@@ -358,6 +465,9 @@
     character.removeAttribute('animation');
     character.removeAttribute('animation__depart');
     character.removeAttribute('animation__greet');
+    character.removeAttribute('animation__walk');
+    character.removeAttribute('animation__hesitate');
+    shadowTurn.object3D.rotation.y = 0;
     shadowModel.object3D.rotation.y = -Math.PI / 12;
     shadowModel.play();
     character.setAttribute('position', '0 0.03 0.15');
