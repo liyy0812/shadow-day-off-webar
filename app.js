@@ -323,7 +323,6 @@
     $('storyText').textContent = atWindow
       ? '便条背面画着一盆嫩芽，旁边留了两个位置。'
       : '便条背面画着操场的看台，上面有一颗歪歪的星。';
-    $('storyText').append(document.createElement('br'), '体验结束');
   }
 
   function updateProgress() {
