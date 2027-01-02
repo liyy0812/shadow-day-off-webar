@@ -1,10 +1,51 @@
 (() => {
   const $ = (id) => document.getElementById(id);
-  const state = { found: new Set(), hasStar: false, ending: false, toastTimer: 0 };
+  const state = { found: new Set(), hasStar: false, ending: false, toastTimer: 0, endingTimer: 0 };
   const startButton = $('startButton');
   const scene = $('arScene');
   const targetRoot = $('targetRoot');
   const props = { seed: $('propSeed'), note: $('propNote'), moon: $('propMoon') };
+  const character = $('shadowCharacter');
+  const pulse = $('lightPulse');
+  let soundContext;
+  let lightSound;
+
+  function enableSound() {
+    const AudioEngine = window.AudioContext || window.webkitAudioContext;
+    if (!AudioEngine) return;
+    try {
+      soundContext ||= new AudioEngine();
+      if (soundContext.state === 'suspended') soundContext.resume().catch(() => {});
+      if (lightSound) return;
+      const length = Math.floor(soundContext.sampleRate * 0.64);
+      lightSound = soundContext.createBuffer(1, length, soundContext.sampleRate);
+      const samples = lightSound.getChannelData(0);
+      for (let i = 0; i < length; i++) samples[i] = 2 * Math.random() - 1;
+    } catch (error) {
+      console.warn('Sound unavailable:', error);
+    }
+  }
+
+  function playLightSound() {
+    enableSound();
+    if (!lightSound) return;
+    const time = soundContext.currentTime;
+    const source = soundContext.createBufferSource();
+    const filter = soundContext.createBiquadFilter();
+    const volume = soundContext.createGain();
+    source.buffer = lightSound;
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(620, time);
+    filter.frequency.exponentialRampToValueAtTime(2700, time + 0.21);
+    filter.frequency.exponentialRampToValueAtTime(980, time + 0.62);
+    volume.gain.setValueAtTime(0, time);
+    volume.gain.linearRampToValueAtTime(0.28, time + 0.1);
+    volume.gain.exponentialRampToValueAtTime(0.001, time + 0.62);
+    source.connect(filter).connect(volume).connect(soundContext.destination);
+    source.start(time);
+  }
+
+  pulse.addEventListener('animationcomplete__fade', () => pulse.setAttribute('visible', false));
 
   function say(text, duration = 2200) {
     const toast = $('toast');
@@ -42,11 +83,17 @@
       $('storyText').textContent = '影子走进月光里，回头向你挥手。桌面只留下那颗小小的光，提醒你：告别也可以是祝福。';
       say('你祝它自由，它把光留给了你。');
     }
-    $('shadowCharacter').setAttribute('animation', 'property: position; to: 0 0.35 0.15; dur: 900; easing: easeInOutQuad');
-    window.setTimeout(() => {
-      if (kind === 'independent') $('shadowCharacter').setAttribute('visible', 'false');
-      else $('shadowCharacter').setAttribute('animation', 'property: position; to: 0 0.05 0.15; dur: 900; easing: easeInOutQuad');
-    }, 1200);
+    const destination = kind === 'independent' ? '0.27 0.20 0.08' : '0 0.12 0.24';
+    character.setAttribute('animation', `property: position; to: ${destination}; dur: 950; easing: easeInOutQuad`);
+    state.endingTimer = window.setTimeout(() => {
+      character.removeAttribute('animation');
+      if (kind === 'independent') {
+        character.setAttribute('visible', false);
+        $('farewellStar').setAttribute('visible', true);
+      } else {
+        character.setAttribute('animation', 'property: position; to: 0 0.03 0.15; dur: 800; easing: easeInOutQuad');
+      }
+    }, 1000);
   }
 
   document.querySelectorAll('.reason-button').forEach((button) => {
@@ -95,14 +142,12 @@
     if (overlap && !state.hasStar) {
       state.hasStar = true;
       dragArea.classList.add('received');
-      $('shadowStar').setAttribute('visible', 'true');
-      $('shadowOutline').setAttribute('visible', 'true');
-      $('lightPulse').setAttribute('visible', 'true');
-      $('lightPulse').setAttribute('animation__expand', 'property: scale; from: 0.45 0.45 1; to: 2.6 2.6 1; dur: 950; loop: 2; easing: easeOutCubic');
-      $('lightPulse').setAttribute('animation__fade', 'property: material.opacity; from: 0.95; to: 0; dur: 950; loop: 2; easing: easeOutQuad');
-      $('shadowStar').setAttribute('animation__spark', 'property: scale; from: 0.75 0.75 1; to: 1.45 1.45 1; dur: 520; dir: alternate; loop: 3; easing: easeOutQuad');
-      $('shadowOutline').setAttribute('animation__breathe', 'property: scale; from: 1 1 1; to: 1.09 1.09 1; dur: 800; dir: alternate; loop: 2; easing: easeInOutSine');
-      $('shadowSprite').setAttribute('animation__shine', 'property: scale; to: 1.12 1.12 1; dur: 420; dir: alternate; loop: 2; easing: easeOutQuad');
+      playLightSound();
+      $('shadowStar').setAttribute('visible', true);
+      $('chestLight').setAttribute('animation__glow', 'property: light.intensity; from: 0; to: 0.34; dur: 380; easing: easeOutQuad');
+      pulse.setAttribute('visible', true);
+      pulse.setAttribute('animation__expand', 'property: scale; from: 0.45 0.45 1; to: 2.75 2.75 1; dur: 850; easing: easeOutCubic');
+      pulse.setAttribute('animation__fade', 'property: material.opacity; from: 0.8; to: 0; dur: 850; easing: easeOutQuad');
       dragStar.textContent = '✓';
       dragStar.style.pointerEvents = 'none';
       $('storyText').textContent = '影子接住了光。它第一次看见自己的轮廓，也第一次没有躲开。';
@@ -117,16 +162,22 @@
   $('returnEnding').addEventListener('click', () => finishEnding('return'));
   $('independentEnding').addEventListener('click', () => finishEnding('independent'));
   $('closeButton').addEventListener('click', async () => {
+    window.clearTimeout(state.endingTimer);
     try { await scene.systems['mindar-image-system']?.stop(); } catch (_) {}
     state.found.clear(); state.hasStar = false; state.ending = false;
     document.querySelectorAll('.reason-button').forEach((button) => button.classList.remove('done'));
     Object.values(props).forEach((prop) => prop.setAttribute('visible', 'false'));
-    $('shadowCharacter').setAttribute('visible', 'true');
-    $('shadowCharacter').removeAttribute('animation');
-    $('shadowStar').setAttribute('visible', 'false');
-    $('shadowStar').removeAttribute('animation__spark');
-    $('shadowOutline').setAttribute('visible', 'false'); $('shadowOutline').removeAttribute('animation__breathe');
-    $('lightPulse').setAttribute('visible', 'false'); $('lightPulse').removeAttribute('animation__expand'); $('lightPulse').removeAttribute('animation__fade'); $('lightPulse').setAttribute('material', 'shader: flat; transparent: true; side: double; opacity: 0.95');
+    character.removeAttribute('animation');
+    character.setAttribute('position', '0 0.03 0.15');
+    character.setAttribute('visible', true);
+    $('farewellStar').setAttribute('visible', false);
+    $('shadowStar').setAttribute('visible', false);
+    $('chestLight').removeAttribute('animation__glow');
+    $('chestLight').setAttribute('light', 'intensity', 0);
+    pulse.setAttribute('visible', false);
+    pulse.removeAttribute('animation__expand');
+    pulse.removeAttribute('animation__fade');
+    pulse.setAttribute('material', 'opacity', 0);
     $('dragStar').textContent = '✦'; $('dragStar').style.pointerEvents = '';
     $('dragArea').classList.remove('received'); $('dragStar').style.transform = '';
     $('progressText').textContent = '0 / 3';
@@ -138,6 +189,7 @@
   });
 
   startButton.addEventListener('click', async () => {
+    enableSound();
     $('intro').classList.add('hidden');
     $('arScreen').classList.remove('hidden');
     try {

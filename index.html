@@ -35,29 +35,65 @@
         embedded
       >
         <a-assets>
-          <a-mixin id="soft-glow" material="shader: standard; emissive: #89c9ff; emissiveIntensity: 0.7"></a-mixin>
-          <img id="catShadow" src="shadow-silhouette.png" crossorigin="anonymous" />
-          <img id="shadowOutlineTexture" src="shadow-outline.png" crossorigin="anonymous" />
-          <img id="lightStarTexture" src="light-star.svg" crossorigin="anonymous" />
+          <a-asset-item id="catModel" src="shadow-cat.glb"></a-asset-item>
+          <a-mixin id="guide-stone" geometry="primitive: octahedron; radius: 0.026"
+            material="color: #8eaee4; roughness: 0.8"></a-mixin>
         </a-assets>
         <a-camera position="0 0 0" look-controls="enabled: false">
           <a-cursor rayOrigin="mouse" fuse="false" color="#f5db9a" radius="0.012"></a-cursor>
         </a-camera>
         <a-entity id="targetRoot" mindar-image-target="targetIndex: 0">
-          <a-entity id="shadowCharacter" position="0 0.02 0.01" scale="1 1 1">
-            <a-image id="shadowOutline" src="#shadowOutlineTexture" position="0 0.02 0.07" width="0.63" height="0.76" visible="false" material="shader: flat; transparent: true; side: double; depthWrite: false; opacity: 0.9"></a-image>
-            <a-image id="shadowSprite" src="#catShadow" position="0 0.02 0.08" width="0.58" height="0.7" material="shader: flat; transparent: true; alphaTest: 0.05; side: double; depthWrite: false"></a-image>
-            <a-ring id="lightPulse" position="0 0.02 0.12" radius-inner="0.18" radius-outer="0.205" color="#ffe19a" visible="false" material="shader: flat; transparent: true; opacity: 0.95; side: double"></a-ring>
-            <a-image id="shadowStar" class="interactive" src="#lightStarTexture" position="0 -0.08 0.13" width="0.19" height="0.19" visible="false" material="shader: flat; transparent: true; side: double; depthWrite: false"></a-image>
-            <a-entity position="0 -0.33 0.025" text="value: 影子; align: center; width: 1.1; color: #fff0c8; opacity: 0.96"></a-entity>
+          <a-entity light="type: ambient; color: #c6d9ff; intensity: 1.1"></a-entity>
+          <a-entity light="type: directional; color: #fff0cb; intensity: 2"
+            position="-0.45 0.5 0.8"></a-entity>
+          <a-entity id="moonCourtyard">
+            <a-cylinder position="0 -0.27 0.135" radius="0.27" height="0.045" segments-radial="32"
+              scale="1 1 0.55" material="color: #263f68; roughness: 0.86"></a-cylinder>
+            <a-cylinder position="0 -0.243 0.135" radius="0.25" height="0.013" segments-radial="32"
+              scale="1 1 0.55" material="color: #617aa5; roughness: 0.8"></a-cylinder>
+            <a-entity mixin="guide-stone" position="-0.24 -0.22 0.12" scale="0.8 1.6 0.8"></a-entity>
+            <a-entity mixin="guide-stone" position="0.22 -0.225 0.17" scale="0.8 1.2 0.8"></a-entity>
+            <a-entity mixin="guide-stone" position="0.27 -0.246 0.11" scale="0.64 0.85 0.64"></a-entity>
+            <a-octahedron id="farewellStar" position="0 -0.14 0.2" radius="0.031" visible="false"
+              material="color: #ffdc85; emissive: #ffbc56; emissiveIntensity: 0.75"
+              animation="property: rotation; to: 0 360 0; dur: 2400; easing: linear; loop: true"></a-octahedron>
+            <a-entity position="-0.30 -0.11 0.09">
+              <a-cylinder position="0 -0.065 0" radius="0.009" height="0.15" color="#9a744b"></a-cylinder>
+              <a-box width="0.05" height="0.065" depth="0.045"
+                material="color: #ffcf79; emissive: #ffa941; emissiveIntensity: 0.65"></a-box>
+              <a-cone position="0 0.045 0" radius-bottom="0.042" height="0.028" segments-radial="4" color="#554879"></a-cone>
+            </a-entity>
+            <a-entity position="0.27 0.20 0.035">
+              <a-torus radius="0.105" radius-tubular="0.025" arc="245" rotation="0 0 58"
+                material="color: #ffce83; emissive: #ffc067; emissiveIntensity: 0.4"></a-torus>
+              <a-octahedron position="0.075 0.095 0.02" radius="0.025"
+                material="color: #ffe2a0; emissive: #ffca70; emissiveIntensity: 0.6"
+                animation="property: rotation; to: 0 360 0; dur: 4200; easing: linear; loop: true"></a-octahedron>
+            </a-entity>
+          </a-entity>
+          <a-entity id="shadowCharacter" position="0 0.03 0.15">
+            <a-entity id="shadowModel" gltf-model="#catModel" rotation="0 -15 0"
+              animation__turn="property: rotation; from: 0 -15 0; to: 0 15 0; dur: 2100; dir: alternate; loop: true; easing: easeInOutSine"></a-entity>
+            <a-ring id="lightPulse" position="0 -0.105 0.155" radius-inner="0.125" radius-outer="0.134"
+              color="#ffe19a" visible="false"
+              material="shader: flat; transparent: true; depthWrite: false; opacity: 0; side: double"></a-ring>
+            <a-octahedron id="shadowStar" position="0 -0.105 0.16" radius="0.034" visible="false"
+              material="color: #ffdc85; emissive: #ffbc56; emissiveIntensity: 0.95; roughness: 0.35"
+              animation__spin="property: rotation; to: 0 360 0; dur: 2400; easing: linear; loop: true"></a-octahedron>
+            <a-entity id="chestLight" position="0 -0.09 0.19"
+              light="type: point; color: #ffd28b; intensity: 0; distance: 0.55; decay: 2"></a-entity>
           </a-entity>
           <a-entity id="propSeed" class="ar-prop" position="-0.46 -0.15 0.12" visible="false" animation="property: rotation; to: 0 360 0; dur: 5000; easing: linear; loop: true">
-            <a-sphere radius="0.07" scale="0.8 1.35 0.6" color="#a7d8a0"></a-sphere>
-            <a-cylinder position="0 -0.12 0" radius="0.012" height="0.13" color="#9a744b"></a-cylinder>
+            <a-sphere position="0 -0.04 0" radius="0.039" scale="1 0.72 0.8" color="#aa784a"></a-sphere>
+            <a-cylinder position="0 0.01 0" radius="0.006" height="0.09" color="#8bce84"></a-cylinder>
+            <a-sphere position="-0.023 0.045 0" radius="0.029" rotation="0 0 -35" scale="1.25 0.45 0.5" color="#a3dc95"></a-sphere>
+            <a-sphere position="0.023 0.064 0" radius="0.027" rotation="0 0 35" scale="1.25 0.45 0.5" color="#cce5a0"></a-sphere>
           </a-entity>
           <a-entity id="propNote" class="ar-prop" position="0.45 -0.18 0.1" rotation="0 0 -8" visible="false">
-            <a-box width="0.3" height="0.22" depth="0.018" color="#f4dfb4" material="roughness: 0.8"></a-box>
-            <a-text value="我想\n自己选择" align="center" color="#29304b" width="0.48" position="0 0 0.02"></a-text>
+            <a-box width="0.14" height="0.095" depth="0.012" color="#f4dfb4" material="roughness: 0.8"></a-box>
+            <a-box position="0 0.016 0.007" width="0.087" height="0.004" depth="0.001" color="#746786"></a-box>
+            <a-box position="-0.014 0 0.007" width="0.06" height="0.004" depth="0.001" color="#746786"></a-box>
+            <a-sphere position="0.037 -0.023 0.012" radius="0.012" scale="1 1 0.3" color="#d9836b"></a-sphere>
           </a-entity>
           <a-entity id="propMoon" class="ar-prop" position="0 0.47 0.08" visible="false">
             <a-sphere radius="0.095" color="#f6d27f" material="emissive: #f1b947; emissiveIntensity: 0.75"></a-sphere>
@@ -96,6 +132,6 @@
       <div id="toast" class="toast hidden" role="status"></div>
     </section>
   </main>
-  <script src="app.js"></script>
+  <script src="app.js?v=cat3d"></script>
 </body>
 </html>

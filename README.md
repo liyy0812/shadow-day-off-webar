@@ -10,7 +10,7 @@
 4. 把发光星点拖到“影子”标记上。
 5. 选择“邀请它回家”或“祝它独立生活”，看对应结局。
 
-预计体验 45–75 秒。画面中使用的网页技术是 HTML/CSS/JavaScript、A-Frame 与 MindAR；MindAR 读取相机帧并跟踪识别图，A-Frame 在目标坐标系里绘制角色和物件，网页按钮负责剧情交互。
+预计体验 45–75 秒。MindAR 读取相机画面并跟踪识别图，A-Frame 将立体猫影、月台、提灯和道具固定在图卡坐标系里，JavaScript 按照点击和拖动推进剧情。送光时，Web Audio 将一段短噪声经过滤波和音量变化处理成原创的掠过声，配合胸前晶体亮起和光波扩散。
 
 ## 本地预览
 
@@ -30,6 +30,6 @@ python -m http.server 8000
 - `target-card.svg`：最终识别图卡，另一台设备显示它供手机扫描。
 - `targets.mind`：由最终图卡编译出的 MindAR 图像追踪数据。
 - `target-card.svg`：最终识别图卡；其中嵌入了从学生提供的猫咪影子图中提取、转正并加边的剪影。
-- `shadow-silhouette.png`：AR 中显示的猫咪影子透明图片层。`shadow-outline.png`：拖动光点成功后出现的金色轮廓光。`light-star.svg`：光点到达猫咪后显示的星芒。
+- `shadow-cat.glb`：原创 3D 猫影模型，包含网格、法线和材质。用 `python build-shadow-model.py` 可以重新生成模型。模型、布景和音效均由本项目制作。
 
 MindAR 文档：<https://hiukim.github.io/mind-ar-js-doc/>。MindAR 开源代码与示例资源：<https://github.com/hiukim/mind-ar-js>。
