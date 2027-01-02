@@ -79,12 +79,14 @@
       rustle(time + 0.15, 0.18, 1600, 760, 0.17);
     },
     note(time) {
-      rustle(time, 0.10, 2100, 4200, 0.42);
-      rustle(time + 0.075, 0.13, 3600, 1350, 0.40);
-      rustle(time + 0.17, 0.09, 1900, 880, 0.22);
+      rustle(time, 0.16, 880, 1460, 0.24, 0.035);
+      rustle(time + 0.10, 0.15, 1700, 690, 0.19, 0.04);
+      resonance(time + 0.20, 0.08, 210, 125, 0.045);
     },
     moon(time) {
-      glass(time, 0.16);
+      resonance(time, 0.22, 950, 943, 0.086);
+      resonance(time, 0.12, 1550, 1535, 0.048);
+      resonance(time, 0.07, 2410, 2385, 0.027);
     },
     greeting(time) {
       resonance(time, 0.10, 390, 650, 0.09);
@@ -130,6 +132,7 @@
     $('endingPanel').classList.toggle('hidden', !found || !canChoose || state.ending);
     if (!found) {
       pointer = null;
+      turnGesture = null;
       dragLetter.style.transform = '';
       window.clearTimeout(state.toastTimer);
       $('toast').classList.add('hidden');
@@ -161,9 +164,8 @@
     return raycaster.intersectObject(mesh, true).length > 0;
   }
 
-  $('arScreen').addEventListener('click', (event) => {
-    if (!tracking || state.greeted || event.target.closest('button, header, .story-panel')) return;
-    if (!hitsShadow(event.clientX, event.clientY)) return;
+  function greetShadow() {
+    if (state.greeted) return;
     state.greeted = true;
     shadowModel.pause();
     shadowModel.object3D.rotation.y = 0;
@@ -171,6 +173,38 @@
     playSound('greeting');
     $('storyText').textContent = '“今天能借我一点时间吗？我本来想写上原因，却把那一页藏起来了。你愿意先看看我留下的东西吗？”';
     setTracking(true);
+  }
+
+  const arScreen = $('arScreen');
+  let turnGesture = null;
+  arScreen.addEventListener('pointerdown', (event) => {
+    if (!tracking || state.ending || turnGesture ||
+        event.target.closest('button, header, .story-panel, .task-panel, .ending-panel, .toast')) return;
+    if (!hitsShadow(event.clientX, event.clientY)) return;
+    turnGesture = {
+      id: event.pointerId, x: event.clientX, y: event.clientY, moved: false,
+      rotation: shadowModel.object3D.rotation.y,
+    };
+    arScreen.setPointerCapture(event.pointerId);
+  });
+  arScreen.addEventListener('pointermove', (event) => {
+    if (turnGesture?.id !== event.pointerId) return;
+    const movement = event.clientX - turnGesture.x;
+    if (Math.abs(movement) < 6 && !turnGesture.moved) return;
+    if (!turnGesture.moved) {
+      turnGesture.moved = true;
+      shadowModel.pause();
+    }
+    shadowModel.object3D.rotation.y = (turnGesture.rotation + movement * 0.022) % (2 * Math.PI);
+  });
+  arScreen.addEventListener('pointerup', (event) => {
+    if (turnGesture?.id !== event.pointerId) return;
+    const tap = !turnGesture.moved && Math.hypot(event.clientX - turnGesture.x, event.clientY - turnGesture.y) < 8;
+    turnGesture = null;
+    if (tap && tracking) greetShadow();
+  });
+  arScreen.addEventListener('lostpointercapture', (event) => {
+    if (turnGesture?.id === event.pointerId) turnGesture = null;
   });
 
   function updateProgress() {
@@ -324,6 +358,7 @@
     character.removeAttribute('animation');
     character.removeAttribute('animation__depart');
     character.removeAttribute('animation__greet');
+    shadowModel.object3D.rotation.y = -Math.PI / 12;
     shadowModel.play();
     character.setAttribute('position', '0 0.03 0.15');
     character.setAttribute('scale', '1 1 1');

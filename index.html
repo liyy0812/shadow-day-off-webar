@@ -69,7 +69,7 @@
       <img class="target-preview" src="target-card.svg" alt="请在另一台设备上显示此图作为识别图" />
     </section>
 
-    <section id="arScreen" class="screen ar-screen hidden">
+    <section id="arScreen" class="screen ar-screen hidden" style="touch-action: none">
       <a-scene
         id="arScene"
         mindar-image="imageTargetSrc: targets.mind; autoStart: false; uiLoading: no; uiScanning: no; uiError: no; maxTrack: 1"
@@ -80,7 +80,7 @@
         embedded
       >
         <a-assets>
-          <a-asset-item id="catModel" src="shadow-cat.glb"></a-asset-item>
+          <a-asset-item id="catModel" src="shadow-cat.glb?v=polished"></a-asset-item>
           <a-mixin id="guide-stone" geometry="primitive: octahedron; radius: 0.026"
             material="color: #8eaee4; roughness: 0.8"></a-mixin>
         </a-assets>
@@ -160,7 +160,7 @@
       <div id="scanHint" class="scan-hint"><span class="scan-ring"></span><b>把镜头对准《影子请假条》</b><small>尽量让图卡完整入镜，并保持光线明亮</small></div>
       <div id="storyPanel" class="story-panel hidden">
         <p id="chapterLabel" class="chapter-label">第一幕 · 请假条</p>
-        <p id="storyText">点一下镜头里的猫影，听听它为什么请假。</p>
+        <p id="storyText">点一下猫影听它说话，或从猫影身上左右拖动，看它的侧面和背面。</p>
       </div>
       <div id="taskPanel" class="task-panel hidden">
         <div class="task-heading"><span>影子留下的三件东西</span><span id="progressText">0 / 3</span></div>
@@ -185,6 +185,6 @@
       <div id="toast" class="toast hidden" role="status"></div>
     </section>
   </main>
-  <script src="app.js?v=details"></script>
+  <script src="app.js?v=polished"></script>
 </body>
 </html>
