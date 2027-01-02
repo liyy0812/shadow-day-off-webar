@@ -8,6 +8,51 @@
   <link rel="stylesheet" href="styles.css" />
   <script src="https://aframe.io/releases/1.6.0/aframe.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
+  <script>
+    if (window.AFRAME) AFRAME.registerComponent('sculpted-ornament', {
+      schema: { type: { default: 'star', oneOf: ['star', 'crescent'] } },
+      init() {
+        const { Shape, ExtrudeGeometry, MeshStandardMaterial, Mesh } = AFRAME.THREE;
+        const shape = new Shape();
+        const moon = this.data.type === 'crescent';
+        if (moon) {
+          shape.moveTo(0.42, 0.94);
+          shape.bezierCurveTo(-0.23, 1.15, -1.02, 0.67, -1.02, -0.10);
+          shape.bezierCurveTo(-1.02, -0.91, -0.11, -1.27, 0.54, -0.79);
+          shape.bezierCurveTo(-0.06, -0.83, -0.52, -0.43, -0.45, 0.15);
+          shape.bezierCurveTo(-0.40, 0.56, -0.06, 0.86, 0.42, 0.94);
+        } else {
+          for (let i = 0; i < 10; i++) {
+            const angle = Math.PI / 2 + i * Math.PI / 5;
+            const radius = i % 2 ? 0.46 : 1;
+            const x = Math.cos(angle) * radius;
+            const y = Math.sin(angle) * radius;
+            if (i === 0) shape.moveTo(x, y);
+            else shape.lineTo(x, y);
+          }
+          shape.closePath();
+        }
+        const depth = moon ? 0.18 : 0.32;
+        this.geometry = new ExtrudeGeometry(shape, {
+          depth, bevelEnabled: true, bevelSize: 0.055, bevelThickness: 0.065,
+          bevelSegments: 2, curveSegments: 12, steps: 1
+        });
+        this.geometry.translate(0, 0, -depth / 2);
+        this.material = [
+          new MeshStandardMaterial({ color: moon ? '#ffdda1' : '#fff0bb',
+            roughness: 0.38, metalness: 0.08, emissive: '#bf7430', emissiveIntensity: 0.20 }),
+          new MeshStandardMaterial({ color: moon ? '#ce8b42' : '#e1a144',
+            roughness: 0.36, metalness: 0.20, emissive: '#8d4c19', emissiveIntensity: 0.12 })
+        ];
+        this.el.setObject3D('mesh', new Mesh(this.geometry, this.material));
+      },
+      remove() {
+        this.el.removeObject3D('mesh');
+        this.geometry.dispose();
+        this.material.forEach((material) => material.dispose());
+      }
+    });
+  </script>
 </head>
 <body>
   <main id="app">
@@ -64,11 +109,10 @@
               <a-cone position="0 0.045 0" radius-bottom="0.042" height="0.028" segments-radial="4" color="#554879"></a-cone>
             </a-entity>
             <a-entity position="0.27 0.20 0.035">
-              <a-torus radius="0.105" radius-tubular="0.025" arc="245" rotation="0 0 58"
-                material="color: #ffce83; emissive: #ffc067; emissiveIntensity: 0.4"></a-torus>
-              <a-octahedron position="0.075 0.095 0.02" radius="0.025"
-                material="color: #ffe2a0; emissive: #ffca70; emissiveIntensity: 0.6"
-                animation="property: rotation; to: 0 360 0; dur: 4200; easing: linear; loop: true"></a-octahedron>
+              <a-entity sculpted-ornament="type: crescent" scale="0.105 0.105 0.105" rotation="-6 18 -19"></a-entity>
+              <a-entity sculpted-ornament="type: star" position="0.064 0.059 0.035" scale="0.029 0.029 0.029"
+                animation="property: rotation; to: 0 360 0; dur: 5400; easing: linear; loop: true"></a-entity>
+              <a-octahedron position="0.114 0.115 0.009" radius="0.012" color="#fff0c0"></a-octahedron>
             </a-entity>
           </a-entity>
           <a-entity id="shadowCharacter" position="0 0.03 0.15">
@@ -81,11 +125,20 @@
               <a-sphere position="0.042 -0.025 0.009" radius="0.015" scale="1 1 0.35" color="#d67e69"></a-sphere>
             </a-entity>
           </a-entity>
-          <a-entity id="propSeed" class="ar-prop" position="-0.46 -0.15 0.12" visible="false" animation="property: rotation; to: 0 360 0; dur: 5000; easing: linear; loop: true">
-            <a-sphere position="0 -0.04 0" radius="0.039" scale="1 0.72 0.8" color="#aa784a"></a-sphere>
-            <a-cylinder position="0 0.01 0" radius="0.006" height="0.09" color="#8bce84"></a-cylinder>
-            <a-sphere position="-0.023 0.045 0" radius="0.029" rotation="0 0 -35" scale="1.25 0.45 0.5" color="#a3dc95"></a-sphere>
-            <a-sphere position="0.023 0.064 0" radius="0.027" rotation="0 0 35" scale="1.25 0.45 0.5" color="#cce5a0"></a-sphere>
+          <a-entity id="propSeed" class="ar-prop" position="-0.34 -0.11 0.22" rotation="12 -15 0" visible="false">
+            <a-cylinder position="0 -0.088 0" radius="0.069" height="0.012" color="#9a6258" segments-radial="24"></a-cylinder>
+            <a-cone position="0 -0.05 0" height="0.069" radius-bottom="0.042" radius-top="0.063" segments-radial="24" color="#bc7766"></a-cone>
+            <a-cylinder position="0 -0.013 0" radius="0.066" height="0.019" color="#e4a282" segments-radial="24"></a-cylinder>
+            <a-sphere position="0 -0.002 0" radius="0.056" scale="1 0.12 1" color="#50372e"></a-sphere>
+            <a-sphere position="0.026 0.002 0.03" radius="0.014" rotation="0 0 20" scale="1.1 0.55 0.65" color="#cc9d58"></a-sphere>
+            <a-entity id="seedSprout">
+              <a-cylinder position="0 0.045 0" radius="0.0055" height="0.096" color="#6aa26a"></a-cylinder>
+              <a-sphere position="-0.029 0.044 0.003" radius="0.028" rotation="0 0 -31" scale="1.27 0.42 0.42" color="#8cc675"></a-sphere>
+              <a-sphere position="0.031 0.069 0" radius="0.032" rotation="0 0 28" scale="1.3 0.38 0.43" color="#acd984"></a-sphere>
+              <a-sphere position="0.009 0.101 0.002" radius="0.022" rotation="0 0 -25" scale="0.46 1.02 0.46" color="#dfec9a"></a-sphere>
+              <a-cylinder position="0.029 0.069 0.014" radius="0.0016" height="0.048" rotation="0 0 -62" color="#d5eaa3"></a-cylinder>
+              <a-cylinder position="-0.028 0.045 0.014" radius="0.0016" height="0.041" rotation="0 0 58" color="#bddb92"></a-cylinder>
+            </a-entity>
           </a-entity>
           <a-entity id="propNote" class="ar-prop" position="0.45 -0.18 0.1" rotation="0 0 -8" visible="false">
             <a-box width="0.14" height="0.095" depth="0.012" color="#f4dfb4" material="roughness: 0.8"></a-box>
@@ -93,9 +146,11 @@
             <a-box position="-0.014 0 0.007" width="0.06" height="0.004" depth="0.001" color="#746786"></a-box>
             <a-sphere position="0.037 -0.023 0.012" radius="0.012" scale="1 1 0.3" color="#d9836b"></a-sphere>
           </a-entity>
-          <a-entity id="propMoon" class="ar-prop" position="0 0.47 0.08" visible="false">
-            <a-sphere radius="0.095" color="#f6d27f" material="emissive: #f1b947; emissiveIntensity: 0.75"></a-sphere>
-            <a-ring position="0 0 0.01" radius-inner="0.13" radius-outer="0.138" color="#f8dfaa" rotation="0 0 0"></a-ring>
+          <a-entity id="propMoon" class="ar-prop" position="0.36 0.02 0.20" visible="false">
+            <a-entity sculpted-ornament="type: star" scale="0.085 0.085 0.085"
+              animation="property: rotation; to: 0 360 0; dur: 6200; easing: linear; loop: true"></a-entity>
+            <a-octahedron position="0.073 0.061 0.032" radius="0.018" color="#ffdb92" material="emissive: #dfa258; emissiveIntensity: 0.4"></a-octahedron>
+            <a-octahedron position="-0.064 -0.047 0.016" radius="0.015" color="#fff1cc"></a-octahedron>
           </a-entity>
           </a-entity>
         </a-entity>
@@ -130,6 +185,6 @@
       <div id="toast" class="toast hidden" role="status"></div>
     </section>
   </main>
-  <script src="app.js?v=reply"></script>
+  <script src="app.js?v=details"></script>
 </body>
 </html>

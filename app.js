@@ -11,7 +11,6 @@
   const openingLine = $('storyText').textContent;
   let soundContext;
   let noiseBuffer;
-  let windLoop;
   let cameraState = 'closed';
   let hasScanned = false;
   let tracking = false;
@@ -62,31 +61,6 @@
     tone.stop(time + duration);
   }
 
-  function setWind(active) {
-    if (!noiseBuffer || soundContext.state !== 'running') return;
-    const now = soundContext.currentTime;
-    if (!active && windLoop) {
-      windLoop.gain.gain.setTargetAtTime(0, now, 0.07);
-      windLoop.source.stop(now + 0.3);
-      windLoop = null;
-      return;
-    }
-    if (!active || windLoop) return;
-    const source = soundContext.createBufferSource();
-    const filter = soundContext.createBiquadFilter();
-    const gain = soundContext.createGain();
-    source.buffer = noiseBuffer;
-    source.loop = true;
-    filter.type = 'bandpass';
-    filter.frequency.value = 470;
-    filter.Q.value = 0.5;
-    gain.gain.setValueAtTime(0, now);
-    gain.gain.linearRampToValueAtTime(0.066, now + 0.5);
-    source.connect(filter).connect(gain).connect(soundContext.destination);
-    source.start(now);
-    windLoop = { source, gain };
-  }
-
   function glass(time, volume) {
     // Inharmonic partials sound like one glass tap rather than a chord.
     resonance(time, 0.48, 1180, 1176, volume);
@@ -100,8 +74,9 @@
       resonance(time + 0.07, 0.22, 720, 1250, 0.045);
     },
     seed(time) {
-      resonance(time, 0.17, 210, 88, 0.19);
-      rustle(time + 0.05, 0.22, 2200, 640, 0.28);
+      resonance(time, 0.12, 580, 210, 0.12);
+      resonance(time + 0.083, 0.09, 490, 160, 0.076);
+      rustle(time + 0.15, 0.18, 1600, 760, 0.17);
     },
     note(time) {
       rustle(time, 0.10, 2100, 4200, 0.42);
@@ -112,13 +87,14 @@
       glass(time, 0.16);
     },
     greeting(time) {
-      resonance(time, 0.26, 410, 690, 0.12);
-      rustle(time, 0.2, 1300, 720, 0.13);
+      resonance(time, 0.10, 390, 650, 0.09);
+      resonance(time + 0.08, 0.22, 660, 360, 0.085);
+      resonance(time + 0.09, 0.17, 1250, 730, 0.025);
     },
     reply(time) {
-      rustle(time, 0.085, 2600, 4900, 0.48);
-      rustle(time + 0.06, 0.16, 3600, 1100, 0.42);
-      resonance(time + 0.13, 0.15, 270, 140, 0.10);
+      resonance(time, 0.10, 420, 180, 0.09);
+      rustle(time + 0.07, 0.075, 2600, 4900, 0.28);
+      rustle(time + 0.12, 0.145, 3400, 1400, 0.26);
     },
     return(time) {
       resonance(time, 0.17, 143, 56, 0.15);
@@ -127,8 +103,8 @@
       rustle(time + 0.34, 0.15, 1050, 370, 0.20);
     },
     independent(time) {
-      rustle(time, 0.66, 1400, 410, 0.31, 0.17);
-      resonance(time + 0.29, 0.58, 1670, 1450, 0.08);
+      glass(time, 0.077);
+      resonance(time + 0.18, 0.65, 2700, 2695, 0.021);
     },
   };
 
@@ -146,7 +122,6 @@
   }
   function setTracking(found) {
     tracking = found;
-    setWind(found && !state.ending);
     const canChoose = state.found.size === 3;
     trackedContent.setAttribute('visible', found);
     $('scanHint').classList.toggle('hidden', found);
@@ -209,7 +184,6 @@
     if (!tracking || state.ending) return;
     state.ending = true;
     playSound('reply');
-    setWind(false);
     $('receivedLetter').setAttribute('visible', true);
     $('endingPanel').classList.add('hidden');
     $('storyPanel').classList.remove('hidden');
@@ -244,6 +218,9 @@
       button.classList.add('done');
       button.setAttribute('aria-pressed', 'true');
       props[key].setAttribute('visible', 'true');
+      if (key === 'seed') {
+        $('seedSprout').setAttribute('animation__grow', 'property: scale; from: 0.2 0.12 0.2; to: 1 1 1; dur: 710; easing: easeOutQuad');
+      }
       const lines = {
         seed: '“我在窗边埋了一粒种子。每天早上，我刚想停下来看看，你就背着书包走了。明天早上，我想自己去看看它。”',
         moon: '“昨晚我看见操场那边亮着一颗星。我想绕过去看看，可你的脚已经转弯了。那是我第一次想走一条自己的路。”',
@@ -343,6 +320,7 @@
       button.setAttribute('aria-pressed', 'false');
     });
     Object.values(props).forEach((prop) => prop.setAttribute('visible', 'false'));
+    $('seedSprout').removeAttribute('animation__grow');
     character.removeAttribute('animation');
     character.removeAttribute('animation__depart');
     character.removeAttribute('animation__greet');
